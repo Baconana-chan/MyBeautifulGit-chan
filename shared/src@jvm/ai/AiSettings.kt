@@ -19,7 +19,8 @@ enum class AiDiffSource {
 enum class AiMessageLanguage(val wireName: String) {
     Auto("auto"),
     English("english"),
-    Russian("russian");
+    Russian("russian"),
+    German("german");
 
     companion object {
         fun parse(value: String?): AiMessageLanguage =

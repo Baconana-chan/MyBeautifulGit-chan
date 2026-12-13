@@ -9,7 +9,19 @@ if (!page.value) {
   throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
 }
 
-useHead({ title: `${page.value.title} — MyBeautifulGit-chan` })
+const language = computed(() =>
+  route.path === '/docs/de' || route.path.startsWith('/docs/de/') ? 'de' : 'en',
+)
+const otherLanguage = computed(() => (language.value === 'de' ? 'en' : 'de'))
+const otherLanguagePath = computed(() => (language.value === 'de' ? '/docs' : '/docs/de'))
+const otherLanguageLabel = computed(() =>
+  language.value === 'de' ? 'Read this guide in English' : 'Diese Anleitung auf Deutsch lesen',
+)
+
+useHead(() => ({
+  title: `${page.value?.title ?? 'Docs'} — MyBeautifulGit-chan`,
+  htmlAttrs: { lang: language.value },
+}))
 
 const sections = computed(() => page.value?.body?.toc?.links ?? [])
 const sectionCount = computed(() => sections.value.length)
@@ -42,7 +54,14 @@ const sectionCount = computed(() => sections.value.length)
     <article class="docs-article panel">
       <div class="panel-head">
         <span>{{ page.title }}</span>
-        <span>en</span>
+        <NuxtLink
+          :to="otherLanguagePath"
+          class="lang-switch"
+          :title="otherLanguageLabel"
+          :aria-label="otherLanguageLabel"
+        >
+          {{ otherLanguage }}
+        </NuxtLink>
       </div>
       <div class="prose">
         <ContentRenderer :value="page" />
@@ -107,6 +126,15 @@ const sectionCount = computed(() => sections.value.length)
 
 .docs-article {
   min-width: 0;
+}
+
+.lang-switch {
+  color: var(--green-dim);
+  text-transform: lowercase;
+}
+
+.lang-switch:hover {
+  color: var(--text);
 }
 
 @media (max-width: 860px) {

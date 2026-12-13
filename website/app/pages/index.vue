@@ -78,7 +78,7 @@ const features = [
   <section class="wrap section">
     <div class="section-head">
       <h2>Status</h2>
-      <span class="hint">1.0 in progress</span>
+      <span class="hint">v1.1.0 released</span>
     </div>
 
     <div class="panel">
@@ -92,7 +92,7 @@ const features = [
       </div>
       <div class="row">
         <span class="key">Docs</span>
-        <span class="val">being ported here · full guide ships with the app</span>
+        <span class="val">English and German · full guide online</span>
       </div>
       <div class="row">
         <span class="key">Build from source</span>

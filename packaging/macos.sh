@@ -3,8 +3,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="MyBeautifulGit-chan"
-APP_VERSION="${APP_VERSION:-1.0.0}"
-PACKAGE_VERSION="${PACKAGE_VERSION:-1.0.0}"
+APP_VERSION="${APP_VERSION:-1.1.0}"
+PACKAGE_VERSION="${PACKAGE_VERSION:-1.1.0}"
 CHANNEL="${RELEASE_CHANNEL:-chan}"
 ARCH="${PACKAGE_ARCH:-$(uname -m)}"
 case "$ARCH" in
@@ -51,6 +51,7 @@ common=(
     --dest "$DIST"
     --java-options "-Dfile.encoding=UTF-8"
     --java-options "-Xmx2048m"
+    --java-options "--enable-native-access=ALL-UNNAMED"
     --add-modules "$MODULES"
     --mac-package-identifier "org.baconana.mybeautifulgitchan"
     --mac-package-name "$APP_NAME"

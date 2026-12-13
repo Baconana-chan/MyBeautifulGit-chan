@@ -6,8 +6,8 @@ $ErrorActionPreference = "Stop"
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $appName = "MyBeautifulGit-chan"
-$appVersion = if ($env:APP_VERSION) { $env:APP_VERSION } else { "1.0.0" }
-$packageVersion = if ($env:PACKAGE_VERSION) { $env:PACKAGE_VERSION } else { "1.0.0" }
+$appVersion = if ($env:APP_VERSION) { $env:APP_VERSION } else { "1.1.0" }
+$packageVersion = if ($env:PACKAGE_VERSION) { $env:PACKAGE_VERSION } else { "1.1.0" }
 $channel = if ($env:RELEASE_CHANNEL) { $env:RELEASE_CHANNEL } else { "chan" }
 $dist = Join-Path $root "dist"
 $inputDir = Join-Path $root "build\packaging\input"
@@ -75,6 +75,7 @@ $common = @(
     "--dest", $dist,
     "--java-options", "-Dfile.encoding=UTF-8",
     "--java-options", "-Xmx2048m",
+    "--java-options", "--enable-native-access=ALL-UNNAMED",
     "--add-modules", $modules
 )
 if (Test-Path $icon) { $common += @("--icon", $icon) }

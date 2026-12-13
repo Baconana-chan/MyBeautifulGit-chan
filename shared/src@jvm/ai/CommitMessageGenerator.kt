@@ -127,10 +127,33 @@ class CommitMessageGenerator(
             throw AiGenerationException("An API key is required for a non-local endpoint.")
         }
 
+        val first = requestCompletion(prepared, endpoint, apiKey, MAX_OUTPUT_TOKENS)
+        val firstContent = parseCompletionContent(first.body())
+        if (!firstContent.isNullOrBlank()) {
+            return usableCommitMessage(firstContent, first)
+        }
+        if (!shouldRetryWithLargerBudget(first.body())) {
+            throw noCommitMessage(first, retried = false)
+        }
+
+        val retry = requestCompletion(prepared, endpoint, apiKey, RETRY_OUTPUT_TOKENS)
+        val retryContent = parseCompletionContent(retry.body())
+        if (!retryContent.isNullOrBlank()) {
+            return usableCommitMessage(retryContent, retry)
+        }
+        throw noCommitMessage(retry, retried = true)
+    }
+
+    private suspend fun requestCompletion(
+        prepared: PreparedCommitMessage,
+        endpoint: URI,
+        apiKey: String,
+        maxTokens: Int,
+    ): HttpResponse<String> {
         val payload = buildJsonObject {
             put("model", prepared.model)
             put("temperature", prepared.temperature)
-            put("max_tokens", MAX_OUTPUT_TOKENS)
+            put("max_tokens", maxTokens)
             put("stream", false)
             putJsonArray("messages") {
                 addJsonObject {
@@ -175,22 +198,36 @@ class CommitMessageGenerator(
                     if (detail.isNullOrBlank()) "." else ": $detail",
             )
         }
-        val content = parseCompletionContent(body)
-        if (content == null) {
-            throw AiGenerationException(
-                "AI endpoint returned HTTP ${response.statusCode()} but no commit message" +
-                    responseDiagnostic(body),
-            )
-        }
-        return sanitizeCommitMessage(content)
+        return response
+    }
+
+    private fun usableCommitMessage(content: String, response: HttpResponse<String>): String =
+        sanitizeCommitMessage(content)
             ?: throw AiGenerationException(
                 "The AI returned an empty or unusable commit message (HTTP ${response.statusCode()})" +
-                    if (content.isBlank()) {
-                        responseDiagnostic(body)
-                    } else {
-                        " (response text: ${excerpt(content)})."
-                    },
+                    " (response text: ${excerpt(content)}).",
             )
+
+    private fun noCommitMessage(
+        response: HttpResponse<String>,
+        retried: Boolean,
+    ): AiGenerationException =
+        AiGenerationException(
+            "AI endpoint returned HTTP ${response.statusCode()} but no commit message" +
+                responseDiagnostic(response.body(), retried),
+        )
+
+    private fun shouldRetryWithLargerBudget(body: String): Boolean {
+        if (!parseCompletionContent(body).isNullOrBlank()) return false
+        return completionFinishReason(body) == "length"
+    }
+
+    private fun completionFinishReason(body: String): String? {
+        val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+            ?: return null
+        val choice = (root["choices"] as? JsonArray)?.firstOrNull() as? JsonObject
+            ?: return null
+        return (choice["finish_reason"] as? JsonPrimitive)?.contentOrNull
     }
 
     private suspend fun send(request: HttpRequest): HttpResponse<String> =
@@ -207,7 +244,8 @@ class CommitMessageGenerator(
         }
 
     companion object {
-        private const val MAX_OUTPUT_TOKENS = 160
+        private const val MAX_OUTPUT_TOKENS = 2_048
+        private const val RETRY_OUTPUT_TOKENS = 4_096
         private const val MAX_RESPONSE_CHARS = 512_000
         private const val MAX_COMMIT_MESSAGE_CHARS = 200
         private const val MAX_RECENT_SUBJECTS = 8
@@ -312,6 +350,7 @@ class CommitMessageGenerator(
                 AiMessageLanguage.Auto -> "the language of the recent commit subjects, or English if unclear"
                 AiMessageLanguage.English -> "English"
                 AiMessageLanguage.Russian -> "Russian"
+                AiMessageLanguage.German -> "German"
             }
             val style = when (config.style) {
                 AiCommitStyle.Conventional -> "Conventional Commits, with a short type(scope): summary"
@@ -471,7 +510,7 @@ class CommitMessageGenerator(
          * Explains why a successful HTTP response did not contain a commit message.
          * Kept short and redacted: it is shown in the error banner.
          */
-        private fun responseDiagnostic(body: String): String {
+        private fun responseDiagnostic(body: String, retried: Boolean = false): String {
             val trimmed = body.trim()
             if (trimmed.isEmpty()) return " (the response body is empty)."
             if (trimmed.startsWith("<")) {
@@ -520,9 +559,11 @@ class CommitMessageGenerator(
                 if (reasoning) add("only reasoning_content was returned")
             }.joinToString("; ")
             val advice = when {
+                finish == "length" && retried ->
+                    " The model still hit the max_tokens limit after a $RETRY_OUTPUT_TOKENS-token " +
+                        "retry; choose a non-reasoning model or a model with a larger output limit."
                 finish == "length" ->
-                    " The model hit max_tokens before writing an answer; raise the output limit " +
-                        "or choose a non-reasoning model."
+                    " The model hit max_tokens before writing an answer."
                 reasoning ->
                     " The model returned reasoning but no final text; choose a non-reasoning " +
                         "model or raise max_tokens."

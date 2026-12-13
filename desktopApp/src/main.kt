@@ -82,9 +82,15 @@ import java.awt.dnd.DropTargetDropEvent
 import java.io.File
 import kotlinx.coroutines.delay
 
+fun main() {
+    val startupSettings = AppSettings()
+    RenderApiFallback.applySaved(startupSettings)
+    runApplication(startupSettings)
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
-fun main() = application {
-    val settings = remember { AppSettings() }
+private fun runApplication(startupSettings: AppSettings) = application {
+    val settings = remember { startupSettings }
     var appVisible by remember { mutableStateOf(true) }
     val onQuit: () -> Unit = { exitApplication() }
     val onCloseWindow: () -> Unit = {
@@ -133,6 +139,10 @@ fun main() = application {
             var droppedPath by remember { mutableStateOf<String?>(null) }
             var maximizeBounds by remember { mutableStateOf<WindowHitRect?>(null) }
             var chromeHandle by remember { mutableStateOf<WindowChromeHandle?>(null) }
+
+            LaunchedEffect(Unit) {
+                RenderApiFallback.remember({ window.renderApi.name }, settings)
+            }
 
             LaunchedEffect(Unit) {
                 window.minimumSize = Dimension(1024, 640)

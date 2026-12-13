@@ -42,14 +42,17 @@ enum class GitFeature(
     val since: GitVersion,
     val titleEn: String,
     val titleRu: String,
+    val titleDe: String,
 ) {
     FORCE_IF_INCLUDES(
         GitVersion(2, 30, 0, "2.30.0"),
         "--force-if-includes (safer force-push)",
         "--force-if-includes (безопасный force-push)",
+        "--force-if-includes (sicherer force-push)",
     ),
     FIXUP_AMEND(
         GitVersion(2, 32, 0, "2.32.0"),
+        "commit --fixup=amend:/reword:",
         "commit --fixup=amend:/reword:",
         "commit --fixup=amend:/reword:",
     ),
@@ -57,41 +60,51 @@ enum class GitFeature(
         GitVersion(2, 32, 0, "2.32.0"),
         "commit --trailer (Signed-off-by and other trailers)",
         "commit --trailer (Signed-off-by и другие трейлеры)",
+        "commit --trailer (Signed-off-by und weitere Trailer)",
     ),
     STASH_STAGED(
         GitVersion(2, 35, 0, "2.35.0"),
         "stash push --staged (stash staged changes only)",
         "stash push --staged (stash только staged-изменений)",
+        "stash push --staged (nur gestagte Änderungen stashen)",
     ),
     REMERGE_DIFF(
         GitVersion(2, 36, 0, "2.36.0"),
         "log/show --remerge-diff (inspect merge conflict resolution)",
         "log/show --remerge-diff (разбор разрешения merge-конфликтов)",
+        "log/show --remerge-diff (Auflösung von Merge-Konflikten prüfen)",
     ),
     CRUFT_PACKS(
         GitVersion(2, 37, 0, "2.37.0"),
         "gc --cruft (cruft packs for unreachable objects)",
         "gc --cruft (cruft-паки для недостижимых объектов)",
+        "gc --cruft (Cruft-Packs für unerreichbare Objekte)",
     ),
     REBASE_UPDATE_REFS(
         GitVersion(2, 38, 0, "2.38.0"),
         "rebase --update-refs (rebase dependent branches)",
         "rebase --update-refs (перенос зависимых веток)",
+        "rebase --update-refs (abhängige Branches mitrebasen)",
     ),
     MERGE_TREE_WRITE_TREE(
         GitVersion(2, 38, 0, "2.38.0"),
         "merge-tree --write-tree (merge preview without a worktree)",
         "merge-tree --write-tree (превью merge без worktree)",
+        "merge-tree --write-tree (Merge-Vorschau ohne Worktree)",
     ),
     MERGE_TREE_MERGE_BASE(
         GitVersion(2, 40, 0, "2.40.0"),
         "merge-tree --merge-base (preview with an explicit base)",
         "merge-tree --merge-base (превью с явной базой)",
+        "merge-tree --merge-base (Vorschau mit expliziter Basis)",
     ),
     ;
 
-    fun title(language: Language): String =
-        if (language == Language.RU) titleRu else titleEn
+    fun title(language: Language): String = when (language) {
+        Language.RU -> titleRu
+        Language.DE -> titleDe
+        else -> titleEn
+    }
 }
 
 data class GitInstallation(

@@ -166,6 +166,9 @@ fun RepoHost(
     var configEditorOpen by remember(repository.root) { mutableStateOf(false) }
     var gitMetaEditorOpen by remember(repository.root) { mutableStateOf(false) }
     var pushManagerOpen by remember(repository.root) { mutableStateOf(false) }
+    var publishOpen by remember(repository.root) { mutableStateOf(false) }
+    var adaptersOpen by remember(repository.root) { mutableStateOf(false) }
+    var contributionOpen by remember(repository.root) { mutableStateOf(false) }
     var pullManagerOpen by remember(repository.root) { mutableStateOf(false) }
     var performanceOpen by remember(repository.root) { mutableStateOf(false) }
     var focusedCommit by remember(repository.root) { mutableStateOf<Commit?>(null) }
@@ -346,6 +349,24 @@ fun RepoHost(
         "Reload status, refs and history", "git status", keywords = "reload update",
         enabled = !controller.busy, disabledReason = "Repository is busy",
     ) { scope.launch { controller.refresh() } }
+    paletteCommand(
+        "repo.publish", "Publish to remotes", "REPOSITORY",
+        "Push the current branch to several remotes with a per-target result",
+        "git push <remote>", keywords = "publish push mirror targets",
+        enabled = !controller.busy, disabledReason = "Repository is busy",
+    ) { publishOpen = true }
+    paletteCommand(
+        "repo.adapters", "Open adapters", "REPOSITORY",
+        "Manage provider accounts, bindings and API capabilities",
+        "adapter binding", keywords = "github gitlab account token binding capabilities",
+        enabled = !controller.busy, disabledReason = "Repository is busy",
+    ) { adaptersOpen = true }
+    paletteCommand(
+        "repo.contribution", "Open contribution", "REPOSITORY",
+        "Read provider state and create a pull request or merge request",
+        "pull request merge request", keywords = "pr mr contribute provider",
+        enabled = !controller.busy, disabledReason = "Repository is busy",
+    ) { contributionOpen = true }
     paletteCommand(
         "repo.performance", "Show performance profile", "DIAGNOSTICS",
         "Inspect refresh timings, graph/cache activity and loaded history",
@@ -782,6 +803,18 @@ fun RepoHost(
                 controller.dismissError()
                 pushManagerOpen = true
             },
+            onPublish = {
+                controller.dismissError()
+                publishOpen = true
+            },
+            onAdapters = {
+                controller.dismissError()
+                adaptersOpen = true
+            },
+            onContribution = {
+                controller.dismissError()
+                contributionOpen = true
+            },
             onPull = {
                 controller.dismissError()
                 pullManagerOpen = true
@@ -1207,6 +1240,58 @@ fun RepoHost(
                 PushManagerDialog(
                     controller = controller,
                     onDismiss = { if (!controller.busy) pushManagerOpen = false },
+                )
+            }
+        }
+
+        if (publishOpen) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.74f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                PublishDialog(
+                    controller = controller,
+                    onDismiss = { if (!controller.busy) publishOpen = false },
+                    onOpenContribution = {
+                        if (!controller.busy) {
+                            publishOpen = false
+                            contributionOpen = true
+                        }
+                    },
+                )
+            }
+        }
+
+        if (adaptersOpen) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.74f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                AdapterBindingDialog(
+                    controller = controller,
+                    onDismiss = { if (!controller.busy) adaptersOpen = false },
+                )
+            }
+        }
+
+        if (contributionOpen) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.74f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                ContributionDialog(
+                    controller = controller,
+                    onDismiss = { if (!controller.busy) contributionOpen = false },
+                    onManageAccounts = {
+                        contributionOpen = false
+                        controller.dismissError()
+                        adaptersOpen = true
+                    },
+                    onOpenPush = {
+                        contributionOpen = false
+                        controller.dismissError()
+                        pushManagerOpen = true
+                    },
                 )
             }
         }
@@ -1660,6 +1745,9 @@ private fun RepoHeader(
     onClose: () -> Unit,
     onRefresh: () -> Unit,
     onPush: () -> Unit,
+    onPublish: () -> Unit,
+    onAdapters: () -> Unit,
+    onContribution: () -> Unit,
     onPull: () -> Unit,
     language: Language,
     onLanguageChange: (Language) -> Unit,
@@ -1734,6 +1822,12 @@ private fun RepoHeader(
         ActionButton(key = "l", label = "pull", enabled = !controller.busy, onClick = onPull)
         Spacer(Modifier.width(6.dp))
         ActionButton(key = "p", label = "push", enabled = !controller.busy, onClick = onPush)
+        Spacer(Modifier.width(6.dp))
+        ActionButton(key = "P", label = "publish", enabled = !controller.busy, onClick = onPublish)
+        Spacer(Modifier.width(6.dp))
+        ActionButton(key = "a", label = "adapters", enabled = !controller.busy, onClick = onAdapters)
+        Spacer(Modifier.width(6.dp))
+        ActionButton(key = "c", label = "contrib", enabled = !controller.busy, onClick = onContribution)
         Spacer(Modifier.width(6.dp))
         ActionButton(key = "r", label = "refresh", enabled = !controller.busy, onClick = onRefresh)
         Spacer(Modifier.width(6.dp))
@@ -2211,7 +2305,7 @@ private fun SidebarHeader(
                 color = Term.greenDim,
                 modifier = Modifier
                     .clickable { onAction() }
-                    .a11yButton("Manage $title")
+                    .a11yButton(LocalStrings.current.a11yManageSection(title))
                     .a11yFocusRing()
                     .padding(2.dp),
             )

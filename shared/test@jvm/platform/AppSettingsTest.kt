@@ -237,6 +237,26 @@ class AppSettingsTest {
     }
 
     @Test
+    fun `render api fallback accepts known Skiko values and rejects unknown ones`() {
+        val dir = Files.createTempDirectory("git-chan-settings-render")
+        val file = dir.resolve("settings.properties")
+        val settings = AppSettings(file)
+
+        for (api in listOf("SOFTWARE_FAST", "SOFTWARE_COMPAT", "OPENGL", "DIRECT3D", "ANGLE", "METAL")) {
+            settings.saveRenderApiFallback(api.lowercase())
+            assertEquals(api, AppSettings(file).loadRenderApiFallback())
+        }
+
+        settings.saveRenderApiFallback(null)
+        assertNull(AppSettings(file).loadRenderApiFallback())
+
+        for (unknown in listOf("NOT_A_RENDERER", "UNKNOWN", "VULKAN", "WEBGL")) {
+            Files.writeString(file, "render.apiFallback=$unknown\n")
+            assertNull(AppSettings(file).loadRenderApiFallback())
+        }
+    }
+
+    @Test
     fun `existing settings and config directory are hardened when loaded on POSIX`() {
         val dir = Files.createTempDirectory("git-chan-settings-existing-permissions")
         val file = dir.resolve("settings.properties")
@@ -283,7 +303,7 @@ class AppSettingsTest {
         val file = dir.resolve("settings.properties")
         Files.writeString(
             file,
-            "picker.directory=whatever\nui.language=de\n" +
+            "picker.directory=whatever\nui.language=fr\n" +
                 "ui.theme=neon\nui.font=comic\ngit.defaultBranch=\ngit.dismissedVersion=\n" +
                 "commands.copyShell=not-a-shell\n",
         )
@@ -295,5 +315,33 @@ class AppSettingsTest {
         assertEquals(FontChoice.Mono, settings.loadFont())
         assertEquals("main", settings.loadDefaultBranch())
         assertNull(settings.loadCopyShell())
+    }
+
+    @Test
+    fun `german language codes are recognized and persisted`() {
+        assertEquals(Language.DE, Language.fromCode("de"))
+        assertEquals(Language.DE, Language.fromCode("de-DE"))
+        assertEquals(Language.DE, Language.fromCode("de_AT"))
+        assertEquals(Language.DE, Language.fromCode("DE-ch"))
+        assertEquals(Language.RU, Language.fromCode("ru-RU"))
+        assertEquals(Language.EN, Language.fromCode("fr-FR"))
+        assertEquals(Language.EN, Language.fromCode(null))
+
+        val dir = Files.createTempDirectory("git-chan-settings-de")
+        val file = dir.resolve("settings.properties")
+        AppSettings(file).saveLanguage(Language.DE)
+
+        assertEquals(Language.DE, AppSettings(file).loadLanguage(Language.EN))
+        assertEquals(true, Files.readString(file).contains("ui.language=de"))
+    }
+
+    @Test
+    fun `AI german message language survives a reload`() {
+        val dir = Files.createTempDirectory("git-chan-settings-ai-de")
+        val file = dir.resolve("settings.properties")
+        AppSettings(file).saveAiSettings(AiSettings(messageLanguage = AiMessageLanguage.German))
+
+        assertEquals(AiMessageLanguage.German, AppSettings(file).loadAiSettings().messageLanguage)
+        assertEquals(true, Files.readString(file).contains("ai.commitMessage.language=german"))
     }
 }

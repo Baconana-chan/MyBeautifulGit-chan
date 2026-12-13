@@ -9,7 +9,7 @@ the consequences, and a way back.
 The interface is a black CRT terminal with phosphor-green monospace text. Dangerous operations are
 not hidden behind artificial restrictions. They are explained, previewed, and backed up.
 
-> **Status:** `v1.0.0`. Desktop is the primary platform; Android is planned for a later release.
+> **Status:** `v1.1.0`. Desktop is the primary platform; Android is planned for a later release.
 > APIs may still change between minor versions.
 
 <table align="center">
@@ -23,7 +23,7 @@ not hidden behind artificial restrictions. They are explained, previewed, and ba
   </tr>
 </table>
 
-<p align="center"><em>Screenshots from the desktop app (v1.0.0): start screen, changes and diff,
+<p align="center"><em>Screenshots from the desktop app: start screen, changes and diff,
 patches, log and inspect.</em></p>
 
 ## Contents
@@ -179,6 +179,21 @@ the opposite approach:
   remove, with per-module or all-submodule actions. Custom configured updates are opt-in and require
   explicit confirmation.
 
+### Provider accounts, adapters and publish
+
+- Connect GitHub or GitLab accounts with a token, re-authenticate, pause or remove them. Tokens
+  live in a separate encrypted credential store and are only used for API calls, never for
+  `git push`.
+- Per-repository adapters bind a connected account to a remote. Push-only, selected capabilities
+  and full mode are explicit; a changed remote URL blocks API use until it is confirmed.
+- CONTRIBUTION reads repository metadata, permissions and the current PR/MR, shows the exact
+  endpoint and payload, and creates a PR/MR only after confirmation. A read-only repository links
+  to the fork page; the app never creates the fork.
+- PUBLISH sends one branch to several remotes with per-target branch mapping, primary/required
+  flags, `--force-with-lease` opt-in and a result matrix. Failed targets can be retried alone.
+- German UI and documentation: full German strings, `de-*` locale detection, saved language,
+  `README.de.md` and the German guide at `/docs/de`.
+
 ### Operations, hooks and escape hatches
 
 - Incomplete merge/rebase/cherry-pick/revert/am/bisect detection with continue, abort and skip where
@@ -208,8 +223,8 @@ the opposite approach:
 - Toasts with the exact command and result, plus copy actions.
 - Git failures show a localized explanation, the original stderr in an expandable block, and a
   `copy command` action. Commands and output stay shell-quoted/redacted like the rest of the UI.
-- Settings for theme, font family, Git path, default Init branch, picker mode, UI language (Russian
-  and English), contrast, authentication and the opt-in AI commit-message endpoint.
+- Settings for theme, font family, Git path, default Init branch, picker mode, UI language (English,
+  Russian and German), contrast, authentication and the opt-in AI commit-message endpoint.
 - Optional desktop integration, both off by default: the close button can hide all app windows to
   the system tray (Quit remains in the tray menu), and the app can register itself for the current
   user's login startup (HKCU Run on Windows, LaunchAgent on macOS, XDG autostart on Linux).
@@ -246,7 +261,7 @@ the opposite approach:
 | Windows | Primary desktop target |
 | macOS | Supported desktop target |
 | Linux | Supported desktop target |
-| Android | Module scaffold; planned after desktop 1.0 |
+| Android | Module scaffold; planned for a later release |
 
 Desktop builds use the system Git executable. Git is not bundled.
 
@@ -269,7 +284,7 @@ user's installed Git, including aliases, hooks, credential helpers, SSH agents a
   - End-of-life Git versions are shown in a non-blocking banner.
 - Windows, macOS or Linux for the desktop app.
 
-The app can help install or locate Git if it is missing, but it does not ship a Git binary in 1.0.
+The app can help install or locate Git if it is missing, but it does not ship a Git binary.
 
 ## Getting started
 
@@ -282,6 +297,9 @@ From the project root:
 # macOS / Linux
 ./kotlin run -m desktopApp
 ```
+
+On JDK 25, add `--jvm-args="--enable-native-access=ALL-UNNAMED"` to the `run` command to allow JNA
+native calls without a warning. Packaged builds already set this option.
 
 If Git is not detected, the setup screen offers platform-specific installation options and a manual
 path picker. After opening a repository, the status, history, branches and changes refresh
@@ -371,6 +389,7 @@ workflow.
 │   └── test@jvm/            JVM tests
 ├── packaging/               jpackage scripts, runtime preparation and icon assets
 ├── website/                 Nuxt site: landing, download page and the user guide
+├── deps/                    Local dependency updater: plan and roadmap
 ├── .github/workflows/       GitHub Actions desktop package workflow
 ├── project.yaml             Kotlin project/module definition
 ├── libs.versions.toml       Dependency versions
@@ -378,7 +397,8 @@ workflow.
 ├── README.md
 ├── LICENSE                  GPL-2.0-only license text
 ├── TODO.md                  Product notes, architecture and roadmap
-├── TODO-1-1.md              Roadmap for 1.1: GitHub/GitLab adapters and German UI
+├── TODO-1-1.md              Roadmap for 1.1: adapters, publish targets and German UI
+├── TODO-1-2.md              Roadmap for 1.2: Gitea family, Gogs, GitBucket, OAuth and French UI
 ├── SECURITY_TODO.md         Security review and hardening tracker
 └── *.png                    Desktop screenshots used at the top of this README
 ```
@@ -405,7 +425,8 @@ workflow.
   `ai-credentials.key`, never in `settings.properties` or Git logs. The chosen diff (staged by
   default; worktree only after the separate action) is sent to the configured service only after an
   explicit confirmation. This protects accidental plaintext copies and settings backups, not another
-  process running as the same desktop user.
+  process running as the same desktop user. Reasoning models get a larger output budget and one
+  retry when they return no final message.
 - The project does not send telemetry.
 
 ## Security
@@ -437,17 +458,17 @@ favors transparency and recoverability:
 - Clone/init arguments are validated and separated with `--`; remote/auth handling is being
   hardened incrementally.
 
-This is a pre-1.0 project. The security tracker distinguishes implemented fixes from known residual
+This is an early 1.x project. The security tracker distinguishes implemented fixes from known residual
 risks and pending platform checks.
 
 ## Roadmap
 
 The short version:
 
-- Stabilize the desktop 1.0 workflow: repository operations, history rewriting, remote workflows,
+- Stabilize the desktop 1.1 workflow: repository operations, history rewriting, remote workflows,
   recovery and performance on large repositories.
 - Continue the security-hardening items in [SECURITY_TODO.md](./SECURITY_TODO.md).
-- Add the Android backend after desktop 1.0.
+- Add the Android backend after the desktop release.
 
 Detailed milestones and acceptance criteria live in [TODO.md](./TODO.md) (currently in Russian).
 
@@ -455,14 +476,20 @@ Detailed milestones and acceptance criteria live in [TODO.md](./TODO.md) (curren
 
 - [website/content/docs/index.md](./website/content/docs/index.md) — task-oriented “how do I …?” workflows, including
   dangerous operations, backup refs, reflog, filter-repo recovery and troubleshooting.
+- [README.de.md](./README.de.md) — German README, with the German user guide at `/docs/de`.
+- [RELEASE-NOTES-1.1.md](./RELEASE-NOTES-1.1.md) — what changed in 1.1, upgrade notes and limits.
 - [website/TODO.md](./website/TODO.md) — site roadmap: AI commit-message proxy, site accounts and
   the OAuth broker, per-provider review, deploy and operations.
 - [forge/TODO.md](./forge/TODO.md) — own Git forge: architecture, load budget, phases, acceptance
   criteria and reference notes on self-hosted alternatives.
 - [ci/TODO.md](./ci/TODO.md) — CI for exotic operating systems: VM-first architecture, OS matrix,
   phases, and a separate research block for a native Haiku isolator.
-- [TODO-1-1.md](./TODO-1-1.md) — 1.1 roadmap: GitHub/GitLab adapters, provider foundation,
-  contribution UI, German localization and explicitly deferred work.
+- [deps/TODO.md](./deps/TODO.md) — local dependency updater: npm/bun MVP, native tool orchestration,
+  security checks, worktree-isolated update branches and PR integration.
+- [TODO-1-1.md](./TODO-1-1.md) — 1.1 roadmap: provider connections and bindings,
+  GitHub/GitLab adapters, multi-target publish, German localization and explicitly deferred work.
+- [TODO-1-2.md](./TODO-1-2.md) — 1.2 roadmap: Gitea/Forgejo/Codeberg, Gogs, GitBucket,
+  accounts/OAuth and French localization.
 - [TODO.md](./TODO.md) — product manifest, architecture, milestones and acceptance criteria.
 - [SECURITY_TODO.md](./SECURITY_TODO.md) — security review, fixes and residual risks.
 - `*.png` — desktop screenshots embedded at the top of this README.

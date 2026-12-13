@@ -7,11 +7,23 @@ package org.baconana.mybeautifulgit_chan.i18n
 enum class Language(val code: String, val label: String, val strings: Strings) {
     EN("en", "EN", EnglishStrings),
     RU("ru", "RU", RussianStrings),
+    DE("de", "DE", GermanStrings),
     ;
 
     companion object {
-        fun fromCode(value: String?): Language =
-            if (value?.trim()?.lowercase()?.startsWith("ru") == true) RU else EN
+        /** `de`, `de-DE`, `de_AT` → DE; unknown locales fall back to EN. */
+        fun fromCode(value: String?): Language {
+            val primary = value
+                ?.trim()
+                ?.lowercase()
+                ?.replace('_', '-')
+                ?.substringBefore('-')
+            return when (primary) {
+                "ru" -> RU
+                "de" -> DE
+                else -> EN
+            }
+        }
     }
 }
 
@@ -33,9 +45,18 @@ interface Strings {
     fun a11yCloseRepository(name: String): String
     fun a11yOpenRecent(path: String): String
     fun a11yForgetRecent(path: String): String
+    fun a11yManageSection(title: String): String
     val settingsContrast: String
     val contrastNormal: String
     val contrastHigh: String
+    val settingsPreferences: String
+    val settingsAppliedOnSave: String
+    val settingsCategoryAppearance: String
+    val settingsCategoryGit: String
+    val settingsCategoryDesktop: String
+    val settingsCategoryUpdates: String
+    val settingsCategoryAi: String
+    val settingsCategoryAuthentication: String
 
     val welcomeTagline: String
     val welcomeNoRecent: String
@@ -597,6 +618,255 @@ interface Strings {
     val pushNoCurrentBranch: String
     val pushInvalidRefspec: String
     val pushNoRemotes: String
+    val publishTitle: String
+    val publishTargets: String
+    val publishAddTarget: String
+    val publishNoTargets: String
+    val publishNoRemotes: String
+    val publishSource: String
+    val publishDestination: String
+    val publishPrimary: String
+    val publishRequired: String
+    val publishOptional: String
+    val publishLease: String
+    val publishTags: String
+    val publishTimeout: String
+    val publishTimeoutDecrease: String
+    val publishTimeoutIncrease: String
+    val publishRuns: String
+    val publishCreatePr: String
+    val publishCreatePrHint: String
+    val publishSetUpstream: String
+    val publishSetUpstreamHint: String
+    val publishRemove: String
+    val publishCommands: String
+    val publishCheckTargets: String
+    val publishChecking: String
+    val publishCheckHint: String
+    val publishCheckExists: String
+    val publishCheckMissing: String
+    val publishCheckUnreachable: String
+    val publishCheckInvalid: String
+    val publishConfirm: String
+    val publishRunning: String
+    val publishResults: String
+    val publishStatusSucceeded: String
+    val publishStatusFailed: String
+    val publishRetryFailed: String
+    val publishDirty: String
+    val publishDetached: String
+    val publishInvalidTarget: String
+    val publishDuplicateTarget: String
+    val publishInvalidRemote: String
+    val publishInvalidBinding: String
+    val publishBinding: String
+    val publishNoBinding: String
+    val publishInvalidDestination: String
+    val publishDuplicateDestination: String
+    val publishMultiplePrimary: String
+    val publishMissingPrimary: String
+    val publishForceMulti: String
+    val publishTimedOut: String
+    val publishToastSucceeded: String
+    val publishToastPartial: String
+    val publishToastFailed: String
+    val adapterTitle: String
+    val adapterIntro: String
+    val adapterSteps: String
+    val adapterAccounts: String
+    val adapterAccountsHint: String
+    fun adapterUsedBy(count: Int): String
+    val adapterUsedByHint: String
+    val adapterSharedHostWarning: String
+    val adapterConnectAccount: String
+    val adapterConnectAccountHide: String
+    val adapterProvider: String
+    val adapterAccountName: String
+    val adapterDisplayName: String
+    val adapterTokenField: String
+    val adapterTokenScopesGitHub: String
+    val adapterTokenScopesGitLab: String
+    val adapterConnect: String
+    val adapterCancel: String
+    val adapterSaveToken: String
+    val adapterReauth: String
+    val adapterVerify: String
+    val adapterVerifyFailed: String
+    val adapterPause: String
+    val adapterResume: String
+    val adapterScopesUnknown: String
+    val adapterApiSettings: String
+    val adapterApiSettingsHint: String
+    val adapterCacheTtl: String
+    val adapterCacheTtlDecrease: String
+    val adapterCacheTtlIncrease: String
+    val adapterModeLabel: String
+    val adapterPrBase: String
+    val adapterPrDraft: String
+    val adapterPrTitle: String
+    val adapterPrBody: String
+    val adapterRateLimitHint: String
+    val adapterUseAccount: String
+    val adapterAccountActive: String
+    val adapterRemoveConfirm: String
+    val adapterAccountActionFailed: String
+    val adapterAccountRequired: String
+    val adapterTokenRequired: String
+    val adapterConnectionConfigured: String
+    val adapterConnectionVerified: String
+    val adapterConnectionExpired: String
+    val adapterConnectionError: String
+    val adapterConnectionDisabled: String
+    val adapterBindings: String
+    val adapterNoBindings: String
+    val adapterAddBinding: String
+    val adapterNoAccounts: String
+    val adapterNoConnection: String
+    val adapterAccount: String
+    val adapterSelectAccountHint: String
+    val adapterActive: String
+    val adapterRemove: String
+    val adapterCapabilities: String
+    val adapterDangerous: String
+    val adapterPushOnlyHint: String
+    val adapterSelectedHint: String
+    val adapterFullHint: String
+    val adapterReasonNoAccount: String
+    val adapterReasonUnsupported: String
+    val adapterReasonDependency: String
+    val adapterReasonPushOnly: String
+    val adapterReasonConfirmation: String
+    val adapterReasonNotEffective: String
+    val adapterStatusActive: String
+    val adapterStatusPushOnly: String
+    val adapterStatusInactive: String
+    val adapterStatusConnectionMissing: String
+    val adapterStatusConnectionDisabled: String
+    val adapterStatusConnectionExpired: String
+    val adapterStatusConnectionError: String
+    val adapterStatusProviderUnknown: String
+    val adapterStatusNoCapabilities: String
+    val adapterStatusRemoteMissing: String
+    val adapterStatusRemoteChanged: String
+    val adapterRemoteMissingHint: String
+    val adapterRemoteChangedHint: String
+    val adapterConfirmRemote: String
+    val adapterRemoteUse: String
+    val adapterStatusPending: String
+    val adapterCapIdentity: String
+    val adapterCapRepositoryMetadata: String
+    val adapterCapPermissions: String
+    val adapterCapContributionState: String
+    val adapterCapPullRequestLookup: String
+    val adapterCapPullRequestCreate: String
+    val adapterCapChecks: String
+    val adapterCapReviews: String
+    val contributionTitle: String
+    val contributionIntro: String
+    val contributionNoBinding: String
+    val contributionNoBindingHint: String
+    val contributionPushOnlyHint: String
+    val contributionOpenAdapters: String
+    val contributionBinding: String
+    val contributionAccount: String
+    val contributionNoAccount: String
+    val contributionNoAccountHint: String
+    val contributionManageAccounts: String
+    val contributionRemoteUnknown: String
+    val contributionNoBranch: String
+    val contributionLoading: String
+    val contributionStale: String
+    val contributionStaleHint: String
+    val contributionRepository: String
+    val contributionIdentity: String
+    val contributionCanonical: String
+    val contributionDefaultBranch: String
+    val contributionFork: String
+    val contributionState: String
+    val contributionReason: String
+    val contributionEvidence: String
+    val contributionPreflight: String
+    val contributionBranch: String
+    val contributionDirty: String
+    val contributionClean: String
+    val contributionNoUpstream: String
+    val contributionCommits: String
+    val contributionBaseMissing: String
+    val contributionRemoteBranch: String
+    val contributionRemoteBranchPresent: String
+    val contributionRemoteBranchMissing: String
+    val contributionRemoteBranchUnknown: String
+    val contributionExisting: String
+    val contributionNoExisting: String
+    val contributionOpen: String
+    val contributionCompare: String
+    val contributionCompareUnavailable: String
+    val contributionCreate: String
+    val contributionBase: String
+    val contributionHead: String
+    val contributionTitlePlaceholder: String
+    val contributionBodyPlaceholder: String
+    val contributionDraft: String
+    val contributionPreview: String
+    val contributionConfirmHint: String
+    val contributionConfirm: String
+    val contributionCreating: String
+    val contributionCreated: String
+    val contributionEdit: String
+    val contributionPreviewEdit: String
+    val contributionConfirmEdit: String
+    val contributionEditSaved: String
+    val contributionOpenPush: String
+    val contributionOpenRepo: String
+    val contributionRefresh: String
+    val contributionOpenFailed: String
+    val contributionKindOwn: String
+    val contributionKindCollaborator: String
+    val contributionKindFork: String
+    val contributionKindReadOnly: String
+    val contributionKindUnknown: String
+    val contributionConfidenceConfirmed: String
+    val contributionConfidenceProbable: String
+    val contributionConfidenceUnknown: String
+    val contributionBlockNoTarget: String
+    val contributionBlockUnknown: String
+    val contributionBlockNoCapability: String
+    val contributionBlockInvalidBranch: String
+    val contributionBlockSameBranch: String
+    val contributionBlockBranchMissing: String
+    val contributionBlockExisting: String
+    val contributionPairChanged: String
+    val contributionReadOnly: String
+    val contributionReadOnlyHint: String
+    val contributionOpenFork: String
+    val contributionTitleRequired: String
+    val contributionSignedOutHint: String
+    val contributionAccountSaveFailed: String
+    val contributionRetryIn: String
+    val contributionPrOpen: String
+    val contributionPrDraft: String
+    val contributionPrMerged: String
+    val contributionPrClosed: String
+    val contributionStatus: String
+    val contributionMergeability: String
+    val contributionChecks: String
+    val contributionRefreshStatus: String
+    val contributionMergeable: String
+    val contributionConflicting: String
+    val contributionBlocked: String
+    val contributionStatusUnknown: String
+    val contributionChecksPassing: String
+    val contributionChecksPending: String
+    val contributionChecksFailing: String
+    fun contributionChecksCounts(passed: Int, pending: Int, failed: Int): String
+    val contributionGlossary: String
+    val contributionGlossaryHide: String
+    val contributionGlossaryFork: String
+    val contributionGlossaryUpstream: String
+    val contributionGlossaryBase: String
+    val contributionGlossaryHead: String
+    val contributionGlossaryPr: String
+    val contributionGlossaryChecks: String
     val pushConfirm: String
     val toastPushed: String
     val toastAllBranchesPushed: String
@@ -1176,6 +1446,7 @@ interface Strings {
     val aiLanguageAuto: String
     val aiLanguageEnglish: String
     val aiLanguageRussian: String
+    val aiLanguageGerman: String
     val aiStyle: String
     val aiStyleConventional: String
     val aiStylePlain: String
@@ -1214,6 +1485,7 @@ interface Strings {
     val settingsDefaultBranchInvalid: String
     val settingsAuthUsername: String
     val settingsAuthUsernameHint: String
+    val settingsAuthGitOnlyHint: String
     val settingsAuthToken: String
     val settingsAuthTokenHint: String
     val settingsAuthHelper: String
@@ -1337,9 +1609,18 @@ object EnglishStrings : Strings {
     override fun a11yCloseRepository(name: String) = "Close repository $name"
     override fun a11yOpenRecent(path: String) = "Open recent repository $path"
     override fun a11yForgetRecent(path: String) = "Forget recent repository $path"
+    override fun a11yManageSection(title: String) = "Manage $title"
     override val settingsContrast = "contrast"
     override val contrastNormal = "normal"
     override val contrastHigh = "high"
+    override val settingsPreferences = "PREFERENCES"
+    override val settingsAppliedOnSave = "applied on save"
+    override val settingsCategoryAppearance = "appearance"
+    override val settingsCategoryGit = "git"
+    override val settingsCategoryDesktop = "desktop"
+    override val settingsCategoryUpdates = "updates"
+    override val settingsCategoryAi = "AI"
+    override val settingsCategoryAuthentication = "authentication"
 
     override val welcomeTagline = "all of git. no babysitting. with undo."
     override val welcomeNoRecent =
@@ -2067,6 +2348,303 @@ object EnglishStrings : Strings {
     override val pushNoCurrentBranch = "Cannot determine the current branch (detached HEAD)."
     override val pushInvalidRefspec = "Invalid push refspec."
     override val pushNoRemotes = "no remotes configured"
+    override val publishTitle = "PUBLISH"
+    override val publishTargets = "TARGETS"
+    override val publishAddTarget = "+ ADD TARGET"
+    override val publishNoTargets = "No targets yet. Add at least one remote."
+    override val publishNoRemotes = "No remotes configured."
+    override val publishSource = "SOURCE BRANCH"
+    override val publishDestination = "destination branch"
+    override val publishPrimary = "primary"
+    override val publishRequired = "required"
+    override val publishOptional = "optional"
+    override val publishLease = "--force-with-lease"
+    override val publishTags = "tags"
+    override val publishTimeout = "timeout"
+    override val publishTimeoutDecrease = "decrease timeout"
+    override val publishTimeoutIncrease = "increase timeout"
+    override val publishRuns = "PUBLISH RUNS"
+    override val publishCreatePr = "create PR/MR"
+    override val publishCreatePrHint =
+        "Opens CONTRIBUTION for the primary target. Nothing is created until you confirm."
+    override val publishSetUpstream = "set upstream"
+    override val publishSetUpstreamHint =
+        "Only the primary target gets --set-upstream. Other targets use an explicit src:dst refspec."
+    override val publishRemove = "remove"
+    override val publishCommands = "COMMANDS"
+    override val publishCheckTargets = "CHECK TARGETS"
+    override val publishChecking = "checking targets…"
+    override val publishCheckHint =
+        "Runs git ls-remote --heads once per valid target. Invalid targets are skipped. " +
+            "It does not push and does not call a provider API."
+    override val publishCheckExists = "branch exists"
+    override val publishCheckMissing = "branch does not exist yet; push will create it"
+    override val publishCheckUnreachable = "remote unreachable or credentials failed"
+    override val publishCheckInvalid = "invalid target — check not run"
+    override val publishConfirm = "PUBLISH"
+    override val publishRunning = "pushing…"
+    override val publishResults = "RESULT"
+    override val publishStatusSucceeded = "pushed"
+    override val publishStatusFailed = "failed"
+    override val publishRetryFailed = "RETRY FAILED"
+    override val publishDirty =
+        "Uncommitted changes are not sent; only committed branch tips are pushed."
+    override val publishDetached = "Detached HEAD: create or switch to a branch before publishing."
+    override val publishInvalidTarget = "A target has no id."
+    override val publishDuplicateTarget = "Duplicate target id."
+    override val publishInvalidRemote = "Remote is not configured."
+    override val publishInvalidBinding = "Binding does not belong to this remote."
+    override val publishBinding = "binding"
+    override val publishNoBinding = "none"
+    override val publishInvalidDestination = "Invalid destination branch."
+    override val publishDuplicateDestination = "A remote and destination pair can be used only once."
+    override val publishMultiplePrimary = "Only one target can be primary."
+    override val publishMissingPrimary =
+        "Mark exactly one target as primary; a publish run needs it."
+    override val publishForceMulti =
+        "--force is not available with several targets. Use --force-with-lease per target."
+    override val publishTimedOut = "push timed out"
+    override val publishToastSucceeded = "publish complete"
+    override val publishToastPartial = "publish finished with failed targets"
+    override val publishToastFailed = "publish failed"
+    override val adapterTitle = "ADAPTERS"
+    override val adapterIntro =
+        "A connected account is not active in this repository until its binding is enabled. " +
+            "Push-only bindings never use a provider API."
+    override val adapterSteps =
+        "1 connect an account · 2 select it in a binding · 3 enable the binding"
+    override val adapterAccounts = "PROVIDER ACCOUNTS"
+    override val adapterAccountsHint =
+        "Global API accounts. The token is stored encrypted and is never used for git push. " +
+            "A new binding for the same host starts with the provider default; " +
+            "an existing push-only binding without an account also gets it."
+    override fun adapterUsedBy(count: Int): String =
+        "used by $count known ${if (count == 1) "repository" else "repositories"}"
+    override val adapterUsedByHint =
+        "Only open tabs and recent repositories are counted. Other repositories are not included."
+    override val adapterSharedHostWarning =
+        "Two accounts share a host. Git credentials are stored per host, so push may use the " +
+            "wrong login; provider API requests still use the selected account."
+    override val adapterConnectAccount = "+ CONNECT ACCOUNT"
+    override val adapterConnectAccountHide = "- HIDE CONNECT FORM"
+    override val adapterProvider = "provider"
+    override val adapterAccountName = "account"
+    override val adapterDisplayName = "display name (optional)"
+    override val adapterTokenField = "token"
+    override val adapterTokenScopesGitHub =
+        "Classic PAT: repo (private) or public_repo (public). Fine-grained: Metadata read, " +
+            "Contents read, Pull requests write, Checks read."
+    override val adapterTokenScopesGitLab =
+        "Scopes: read_user and read_api; api only when creating merge requests."
+    override val adapterConnect = "CONNECT"
+    override val adapterCancel = "CANCEL"
+    override val adapterSaveToken = "SAVE TOKEN"
+    override val adapterReauth = "re-auth"
+    override val adapterVerify = "verify"
+    override val adapterVerifyFailed = "connection check failed"
+    override val adapterPause = "pause"
+    override val adapterResume = "resume"
+    override val adapterScopesUnknown = "scopes: not reported"
+    override val adapterUseAccount = "set default"
+    override val adapterAccountActive = "provider default"
+    override val adapterRemoveConfirm = "confirm remove"
+    override val adapterAccountActionFailed = "Could not update the provider account."
+    override val adapterAccountRequired = "Enter the account name."
+    override val adapterTokenRequired = "Enter a token."
+    override val adapterConnectionConfigured = "configured"
+    override val adapterConnectionVerified = "verified"
+    override val adapterConnectionExpired = "expired"
+    override val adapterConnectionError = "error"
+    override val adapterConnectionDisabled = "disabled"
+    override val adapterApiSettings = "API SETTINGS"
+    override val adapterApiSettingsHint =
+        "Per repository. Tokens stay in the global account store; the API base URL is fixed."
+    override val adapterCacheTtl = "cache TTL (seconds)"
+    override val adapterCacheTtlDecrease = "decrease cache TTL"
+    override val adapterCacheTtlIncrease = "increase cache TTL"
+    override val adapterModeLabel = "MODE"
+    override val adapterPrBase = "PR/MR base branch (blank = provider default)"
+    override val adapterPrDraft = "draft by default"
+    override val adapterPrTitle = "PR/MR title template"
+    override val adapterPrBody = "PR/MR body template"
+    override val adapterRateLimitHint =
+        "Rate limits come from provider headers; requests are not retried automatically."
+    override val adapterBindings = "BINDINGS"
+    override val adapterNoBindings = "No bindings yet. Add a remote below."
+    override val adapterAddBinding = "+ ADD BINDING"
+    override val adapterNoAccounts = "No provider accounts yet; bindings stay push-only."
+    override val adapterNoConnection = "no account (push-only)"
+    override val adapterAccount = "ACCOUNT"
+    override val adapterSelectAccountHint =
+        "select an account here to enable API capabilities, then choose a mode"
+    override val adapterActive = "active in this repository"
+    override val adapterRemove = "remove"
+    override val adapterCapabilities = "CAPABILITIES"
+    override val adapterDangerous = "dangerous"
+    override val adapterPushOnlyHint = "Only Git push. No token and no provider API requests."
+    override val adapterSelectedHint =
+        "Only checked capabilities; their dependencies are added automatically."
+    override val adapterFullHint =
+        "Every supported capability. Dangerous capabilities stay off until you confirm them separately."
+    override val adapterReasonNoAccount = "select an account to enable API capabilities"
+    override val adapterReasonUnsupported = "not supported by this provider"
+    override val adapterReasonDependency = "requires a capability this provider does not support"
+    override val adapterReasonPushOnly = "unavailable in push-only mode"
+    override val adapterReasonConfirmation = "requires separate confirmation — click to allow"
+    override val adapterReasonNotEffective =
+        "not active until the binding and connection are usable"
+    override val adapterStatusActive = "active"
+    override val adapterStatusPushOnly = "push-only: no provider API"
+    override val adapterStatusInactive =
+        "inactive: API requests are off until the binding is enabled"
+    override val adapterStatusConnectionMissing = "connection missing: select an account"
+    override val adapterStatusConnectionDisabled = "connection disabled globally"
+    override val adapterStatusConnectionExpired = "connection expired: re-authenticate"
+    override val adapterStatusConnectionError = "connection error: re-authenticate"
+    override val adapterStatusProviderUnknown = "provider not supported for this connection"
+    override val adapterStatusNoCapabilities = "no capabilities enabled"
+    override val adapterStatusRemoteMissing = "remote missing"
+    override val adapterStatusRemoteChanged = "remote changed: confirmation required"
+    override val adapterRemoteMissingHint =
+        "The remote no longer exists. Restore it or choose another remote."
+    override val adapterRemoteChangedHint =
+        "The remote URL no longer matches the saved host/owner/repo. Confirm it before any API request."
+    override val adapterConfirmRemote = "CONFIRM REMOTE"
+    override val adapterRemoteUse = "use"
+    override val adapterStatusPending = "pending confirmation"
+    override val adapterCapIdentity = "identity"
+    override val adapterCapRepositoryMetadata = "repository metadata"
+    override val adapterCapPermissions = "permissions"
+    override val adapterCapContributionState = "contribution state"
+    override val adapterCapPullRequestLookup = "pull request lookup"
+    override val adapterCapPullRequestCreate = "create pull request"
+    override val adapterCapChecks = "checks"
+    override val adapterCapReviews = "reviews"
+    override val contributionTitle = "CONTRIBUTION"
+    override val contributionIntro =
+        "Read-only provider view. Nothing is pushed, forked or merged automatically."
+    override val contributionNoBinding = "No adapter is active in this repository."
+    override val contributionNoBindingHint =
+        "Enable a binding in ADAPTERS before the provider panel can read anything."
+    override val contributionPushOnlyHint =
+        "Bindings exist but are push-only. In ADAPTERS select an account for the binding, then enable API capabilities."
+    override val contributionOpenAdapters = "OPEN ADAPTERS"
+    override val contributionBinding = "BINDING"
+    override val contributionAccount = "ACCOUNT"
+    override val contributionNoAccount = "no account"
+    override val contributionNoAccountHint =
+        "The binding has no account. Choose a connected account above."
+    override val contributionManageAccounts = "MANAGE ACCOUNTS"
+    override val contributionRemoteUnknown = "Remote URL is unknown."
+    override val contributionNoBranch = "No current branch (detached HEAD)."
+    override val contributionLoading = "READING PROVIDER…"
+    override val contributionStale = "STALE"
+    override val contributionStaleHint =
+        "Showing the last known data; the refresh failed."
+    override val contributionRepository = "REPOSITORY"
+    override val contributionIdentity = "ACCOUNT"
+    override val contributionCanonical = "CANONICAL"
+    override val contributionDefaultBranch = "DEFAULT BRANCH"
+    override val contributionFork = "FORK"
+    override val contributionState = "CONTRIBUTION"
+    override val contributionReason = "REASON"
+    override val contributionEvidence = "EVIDENCE"
+    override val contributionPreflight = "PREFLIGHT"
+    override val contributionBranch = "BRANCH"
+    override val contributionDirty = "dirty working tree"
+    override val contributionClean = "clean"
+    override val contributionNoUpstream = "no upstream"
+    override val contributionCommits = "COMMITS BEYOND BASE"
+    override val contributionBaseMissing = "base branch is not available locally"
+    override val contributionRemoteBranch = "REMOTE BRANCH"
+    override val contributionRemoteBranchPresent = "on remote"
+    override val contributionRemoteBranchMissing = "not on remote — push first"
+    override val contributionRemoteBranchUnknown = "not verified"
+    override val contributionExisting = "EXISTING PR/MR"
+    override val contributionNoExisting = "none"
+    override val contributionOpen = "OPEN"
+    override val contributionCompare = "COMPARE"
+    override val contributionCompareUnavailable = "compare URL is not verified"
+    override val contributionCreate = "CREATE"
+    override val contributionBase = "BASE"
+    override val contributionHead = "HEAD"
+    override val contributionTitlePlaceholder = "Title"
+    override val contributionBodyPlaceholder = "Description"
+    override val contributionDraft = "draft"
+    override val contributionPreview = "PREVIEW"
+    override val contributionConfirmHint =
+        "This exact request will be sent to the provider after confirmation."
+    override val contributionConfirm = "CONFIRM CREATE"
+    override val contributionCreating = "CREATING…"
+    override val contributionCreated = "CREATED"
+    override val contributionEdit = "EDIT"
+    override val contributionPreviewEdit = "PREVIEW EDIT"
+    override val contributionConfirmEdit = "CONFIRM EDIT"
+    override val contributionEditSaved = "PR/MR updated."
+    override val contributionOpenPush = "OPEN PUSH"
+    override val contributionOpenRepo = "OPEN REPOSITORY"
+    override val contributionRefresh = "REFRESH"
+    override val contributionOpenFailed = "Could not open the browser; URL copied."
+    override val contributionKindOwn = "OWN"
+    override val contributionKindCollaborator = "COLLABORATOR"
+    override val contributionKindFork = "FORK"
+    override val contributionKindReadOnly = "READ ONLY"
+    override val contributionKindUnknown = "UNKNOWN"
+    override val contributionConfidenceConfirmed = "confirmed"
+    override val contributionConfidenceProbable = "probable"
+    override val contributionConfidenceUnknown = "unknown"
+    override val contributionBlockNoTarget = "upstream repository is unknown"
+    override val contributionBlockUnknown = "not enough verified data"
+    override val contributionBlockNoCapability = "create capability is not enabled"
+    override val contributionBlockInvalidBranch = "base or head branch is invalid"
+    override val contributionBlockSameBranch = "base and head are the same branch"
+    override val contributionBlockBranchMissing = "head branch is not on the remote"
+    override val contributionBlockExisting = "an open PR/MR already exists"
+    override val contributionPairChanged =
+        "base/head changed — refresh preflight before creating"
+    override val contributionReadOnly =
+        "Read-only: fork the repository before proposing changes."
+    override val contributionReadOnlyHint =
+        "The fork is not created automatically. Open the fork page, create it in the browser, " +
+            "then add it as a remote."
+    override val contributionOpenFork = "OPEN FORK PAGE"
+    override val contributionTitleRequired = "title is required"
+    override val contributionSignedOutHint =
+        "Choose a connected account or add one in ADAPTERS."
+    override val contributionAccountSaveFailed =
+        "Could not save the account selection for this repository."
+    override val contributionRetryIn = "retry in"
+    override val contributionPrOpen = "OPEN"
+    override val contributionPrDraft = "DRAFT"
+    override val contributionPrMerged = "MERGED"
+    override val contributionPrClosed = "CLOSED"
+    override val contributionStatus = "STATUS"
+    override val contributionMergeability = "MERGEABILITY"
+    override val contributionChecks = "CHECKS"
+    override val contributionRefreshStatus = "REFRESH STATUS"
+    override val contributionMergeable = "mergeable"
+    override val contributionConflicting = "conflicts"
+    override val contributionBlocked = "blocked"
+    override val contributionStatusUnknown = "unknown"
+    override val contributionChecksPassing = "passing"
+    override val contributionChecksPending = "pending"
+    override val contributionChecksFailing = "failing"
+    override fun contributionChecksCounts(passed: Int, pending: Int, failed: Int) =
+        "$passed passed · $pending pending · $failed failed"
+    override val contributionGlossary = "GLOSSARY"
+    override val contributionGlossaryHide = "HIDE GLOSSARY"
+    override val contributionGlossaryFork =
+        "your copy of another repository; push there, then open a PR to the original"
+    override val contributionGlossaryUpstream =
+        "the original repository that receives the pull request"
+    override val contributionGlossaryBase =
+        "the target branch that receives the changes"
+    override val contributionGlossaryHead =
+        "the branch with your commits; for a fork it is owner:branch"
+    override val contributionGlossaryPr =
+        "pull request (GitHub) or merge request (GitLab): a request to review and merge head into base"
+    override val contributionGlossaryChecks =
+        "CI results reported by the provider; the panel shows a summary only"
     override val pushConfirm = "PUSH"
     override val toastPushed = "push complete"
     override val toastAllBranchesPushed = "all branches pushed"
@@ -2736,6 +3314,7 @@ object EnglishStrings : Strings {
     override val aiLanguageAuto = "auto"
     override val aiLanguageEnglish = "english"
     override val aiLanguageRussian = "russian"
+    override val aiLanguageGerman = "german"
     override val aiStyle = "style"
     override val aiStyleConventional = "conventional"
     override val aiStylePlain = "plain"
@@ -2784,6 +3363,8 @@ object EnglishStrings : Strings {
     override val settingsAuthUsername = "HTTPS username"
     override val settingsAuthUsernameHint =
         "blank becomes git; deploy tokens may require their own username"
+    override val settingsAuthGitOnlyHint =
+        "Git transport credentials. Provider API accounts (GitHub, GitLab) are connected under ADAPTERS in a repository."
     override val settingsAuthToken = "HTTPS token"
     override val settingsAuthTokenHint =
         "stored AES-GCM-encrypted with a key in the config directory; protects accidental copies/backups, not processes running as the same user. Use a personal access token, not your account password."
@@ -2947,9 +3528,18 @@ object RussianStrings : Strings {
     override fun a11yCloseRepository(name: String) = "Закрыть репозиторий $name"
     override fun a11yOpenRecent(path: String) = "Открыть недавний репозиторий $path"
     override fun a11yForgetRecent(path: String) = "Удалить из недавних $path"
+    override fun a11yManageSection(title: String) = "Управление: $title"
     override val settingsContrast = "контраст"
     override val contrastNormal = "обычный"
     override val contrastHigh = "высокий"
+    override val settingsPreferences = "НАСТРОЙКИ"
+    override val settingsAppliedOnSave = "применяется при сохранении"
+    override val settingsCategoryAppearance = "внешний вид"
+    override val settingsCategoryGit = "git"
+    override val settingsCategoryDesktop = "рабочий стол"
+    override val settingsCategoryUpdates = "обновления"
+    override val settingsCategoryAi = "AI"
+    override val settingsCategoryAuthentication = "аутентификация"
 
     override val welcomeTagline = "весь git. без нянек. с откатом."
     override val welcomeNoRecent =
@@ -3692,6 +4282,311 @@ object RussianStrings : Strings {
     override val pushNoCurrentBranch = "Не удалось определить текущую ветку (detached HEAD)."
     override val pushInvalidRefspec = "Некорректный push refspec."
     override val pushNoRemotes = "remote не настроены"
+    override val publishTitle = "PUBLISH"
+    override val publishTargets = "ЦЕЛИ"
+    override val publishAddTarget = "+ ДОБАВИТЬ ЦЕЛЬ"
+    override val publishNoTargets = "Целей пока нет. Добавьте хотя бы один remote."
+    override val publishNoRemotes = "Remote не настроены."
+    override val publishSource = "ИСХОДНАЯ ВЕТКА"
+    override val publishDestination = "ветка назначения"
+    override val publishPrimary = "основная"
+    override val publishRequired = "обязательная"
+    override val publishOptional = "необязательная"
+    override val publishLease = "--force-with-lease"
+    override val publishTags = "tags"
+    override val publishTimeout = "таймаут"
+    override val publishTimeoutDecrease = "уменьшить таймаут"
+    override val publishTimeoutIncrease = "увеличить таймаут"
+    override val publishRuns = "ЗАПУСКИ PUBLISH"
+    override val publishCreatePr = "создать PR/MR"
+    override val publishCreatePrHint =
+        "Откроет CONTRIBUTION для основной цели. Ничего не создаётся до подтверждения."
+    override val publishSetUpstream = "set upstream"
+    override val publishSetUpstreamHint =
+        "Только основная цель получает --set-upstream. Остальные отправляются явным refspec src:dst."
+    override val publishRemove = "удалить"
+    override val publishCommands = "КОМАНДЫ"
+    override val publishCheckTargets = "ПРОВЕРИТЬ ЦЕЛИ"
+    override val publishChecking = "проверка целей…"
+    override val publishCheckHint =
+        "Выполняет git ls-remote --heads по каждой валидной цели. Неверные цели пропускаются. " +
+            "Ничего не отправляет и не вызывает API."
+    override val publishCheckExists = "ветка существует"
+    override val publishCheckMissing = "ветки ещё нет; push её создаст"
+    override val publishCheckUnreachable = "remote недоступен или credentials не подошли"
+    override val publishCheckInvalid = "неверная цель — проверка не запускалась"
+    override val publishConfirm = "PUBLISH"
+    override val publishRunning = "отправка…"
+    override val publishResults = "РЕЗУЛЬТАТ"
+    override val publishStatusSucceeded = "отправлено"
+    override val publishStatusFailed = "ошибка"
+    override val publishRetryFailed = "ПОВТОРИТЬ ОШИБКИ"
+    override val publishDirty =
+        "Незакоммиченные изменения не отправляются; push берёт только закоммиченные верхушки веток."
+    override val publishDetached =
+        "Detached HEAD: создайте или переключитесь на ветку перед публикацией."
+    override val publishInvalidTarget = "У цели нет id."
+    override val publishDuplicateTarget = "Повторяющийся id цели."
+    override val publishInvalidRemote = "Remote не настроен."
+    override val publishInvalidBinding = "Binding не относится к этому remote."
+    override val publishBinding = "binding"
+    override val publishNoBinding = "нет"
+    override val publishInvalidDestination = "Некорректная ветка назначения."
+    override val publishDuplicateDestination = "Пара remote и ветка назначения может встречаться только один раз."
+    override val publishMultiplePrimary = "Основной может быть только одна цель."
+    override val publishMissingPrimary =
+        "Отметьте ровно одну основную цель: без неё публикация не запускается."
+    override val publishForceMulti =
+        "--force недоступен при нескольких целях. Используйте --force-with-lease для отдельной цели."
+    override val publishTimedOut = "push не уложился в таймаут"
+    override val publishToastSucceeded = "публикация завершена"
+    override val publishToastPartial = "публикация завершена с ошибками"
+    override val publishToastFailed = "публикация не удалась"
+    override val adapterTitle = "ADAPTERS"
+    override val adapterIntro =
+        "Подключённый аккаунт не активен в этом репозитории, пока не включён его binding. " +
+            "Push-only binding никогда не использует API провайдера."
+    override val adapterSteps =
+        "1 подключите аккаунт · 2 выберите его в binding · 3 включите binding"
+    override val adapterAccounts = "АККАУНТЫ ПРОВАЙДЕРОВ"
+    override val adapterAccountsHint =
+        "Глобальные аккаунты для API. Токен хранится зашифрованно и не используется для git push. " +
+            "Новый binding того же хоста сразу получает аккаунт провайдера по умолчанию; " +
+            "существующий push-only binding без аккаунта тоже его получает."
+    override fun adapterUsedBy(count: Int): String {
+        val word = if (count % 10 == 1 && count % 100 != 11) {
+            "известном репозитории"
+        } else {
+            "известных репозиториях"
+        }
+        return "используется в $count $word"
+    }
+    override val adapterUsedByHint =
+        "Считаются только открытые и недавние репозитории. Остальные не входят в число."
+    override val adapterSharedHostWarning =
+        "Два аккаунта на одном хосте. Git credentials хранятся по хосту, поэтому push может " +
+            "использовать неверный логин; API-запросы всё равно идут от выбранного аккаунта."
+    override val adapterConnectAccount = "+ ПОДКЛЮЧИТЬ АККАУНТ"
+    override val adapterConnectAccountHide = "- СКРЫТЬ ФОРМУ"
+    override val adapterProvider = "провайдер"
+    override val adapterAccountName = "аккаунт"
+    override val adapterDisplayName = "имя для отображения (необязательно)"
+    override val adapterTokenField = "токен"
+    override val adapterTokenScopesGitHub =
+        "Classic PAT: repo (для private) или public_repo (для public). Fine-grained: Metadata read, " +
+            "Contents read, Pull requests write, Checks read."
+    override val adapterTokenScopesGitLab =
+        "Scopes: read_user и read_api; api — только для создания merge request."
+    override val adapterConnect = "ПОДКЛЮЧИТЬ"
+    override val adapterCancel = "ОТМЕНА"
+    override val adapterSaveToken = "СОХРАНИТЬ ТОКЕН"
+    override val adapterReauth = "повторный вход"
+    override val adapterVerify = "проверить"
+    override val adapterVerifyFailed = "проверка соединения не удалась"
+    override val adapterPause = "пауза"
+    override val adapterResume = "включить"
+    override val adapterScopesUnknown = "scopes: не сообщены"
+    override val adapterUseAccount = "по умолчанию"
+    override val adapterAccountActive = "по умолчанию у провайдера"
+    override val adapterRemoveConfirm = "подтвердить удаление"
+    override val adapterAccountActionFailed = "Не удалось обновить аккаунт провайдера."
+    override val adapterAccountRequired = "Укажите имя аккаунта."
+    override val adapterTokenRequired = "Укажите токен."
+    override val adapterConnectionConfigured = "настроен"
+    override val adapterConnectionVerified = "проверен"
+    override val adapterConnectionExpired = "истёк"
+    override val adapterConnectionError = "ошибка"
+    override val adapterConnectionDisabled = "отключён"
+    override val adapterApiSettings = "API-НАСТРОЙКИ"
+    override val adapterApiSettingsHint =
+        "Для этого репозитория. Токены остаются в глобальном хранилище аккаунтов; base URL фиксирован."
+    override val adapterCacheTtl = "TTL кэша (секунды)"
+    override val adapterCacheTtlDecrease = "уменьшить TTL кэша"
+    override val adapterCacheTtlIncrease = "увеличить TTL кэша"
+    override val adapterModeLabel = "РЕЖИМ"
+    override val adapterPrBase = "base-ветка PR/MR (пусто = по умолчанию у провайдера)"
+    override val adapterPrDraft = "создавать черновиком"
+    override val adapterPrTitle = "шаблон заголовка PR/MR"
+    override val adapterPrBody = "шаблон описания PR/MR"
+    override val adapterRateLimitHint =
+        "Rate limit приходит из заголовков провайдера; автоматических повторов нет."
+    override val adapterBindings = "BINDINGS"
+    override val adapterNoBindings = "Bindings пока нет. Добавьте remote ниже."
+    override val adapterAddBinding = "+ ДОБАВИТЬ BINDING"
+    override val adapterNoAccounts = "Аккаунтов провайдеров пока нет; bindings остаются push-only."
+    override val adapterNoConnection = "без аккаунта (push-only)"
+    override val adapterAccount = "АККАУНТ"
+    override val adapterSelectAccountHint =
+        "выберите здесь аккаунт, чтобы включить API-capabilities, затем режим"
+    override val adapterActive = "активен в этом репозитории"
+    override val adapterRemove = "удалить"
+    override val adapterCapabilities = "CAPABILITIES"
+    override val adapterDangerous = "опасное действие"
+    override val adapterPushOnlyHint = "Только Git push. Без токена и без запросов к API провайдера."
+    override val adapterSelectedHint =
+        "Только отмеченные capabilities; их зависимости добавляются автоматически."
+    override val adapterFullHint =
+        "Все поддерживаемые capabilities. Опасные остаются выключенными до отдельного подтверждения."
+    override val adapterReasonNoAccount = "выберите аккаунт, чтобы включить API capabilities"
+    override val adapterReasonUnsupported = "не поддерживается этим провайдером"
+    override val adapterReasonDependency =
+        "требует capability, которую провайдер не поддерживает"
+    override val adapterReasonPushOnly = "недоступно в режиме push-only"
+    override val adapterReasonConfirmation = "требует отдельного подтверждения — нажмите, чтобы разрешить"
+    override val adapterReasonNotEffective =
+        "не активно, пока binding и подключение не станут доступны"
+    override val adapterStatusActive = "активен"
+    override val adapterStatusPushOnly = "push-only: без API провайдера"
+    override val adapterStatusInactive =
+        "неактивен: API-запросы выключены, пока binding не включён"
+    override val adapterStatusConnectionMissing = "подключение отсутствует: выберите аккаунт"
+    override val adapterStatusConnectionDisabled = "подключение отключено глобально"
+    override val adapterStatusConnectionExpired = "подключение истекло: войдите заново"
+    override val adapterStatusConnectionError = "ошибка подключения: войдите заново"
+    override val adapterStatusProviderUnknown = "провайдер не поддерживается для этого подключения"
+    override val adapterStatusNoCapabilities = "capabilities не включены"
+    override val adapterStatusRemoteMissing = "remote не найден"
+    override val adapterStatusRemoteChanged = "remote изменён: нужно подтверждение"
+    override val adapterRemoteMissingHint =
+        "Remote больше не существует. Восстановите его или выберите другой."
+    override val adapterRemoteChangedHint =
+        "URL remote больше не совпадает с сохранёнными host/owner/repo. Подтвердите его до API-запроса."
+    override val adapterConfirmRemote = "ПОДТВЕРДИТЬ REMOTE"
+    override val adapterRemoteUse = "использовать"
+    override val adapterStatusPending = "ожидает подтверждения"
+    override val adapterCapIdentity = "identity"
+    override val adapterCapRepositoryMetadata = "метаданные репозитория"
+    override val adapterCapPermissions = "права"
+    override val adapterCapContributionState = "состояние участия"
+    override val adapterCapPullRequestLookup = "поиск pull request"
+    override val adapterCapPullRequestCreate = "создание pull request"
+    override val adapterCapChecks = "checks"
+    override val adapterCapReviews = "reviews"
+    override val contributionTitle = "CONTRIBUTION"
+    override val contributionIntro =
+        "Провайдер только читает данные. Push, fork и merge автоматически не выполняются."
+    override val contributionNoBinding = "В этом репозитории нет активного адаптера."
+    override val contributionNoBindingHint =
+        "Включите binding в ADAPTERS, прежде чем панель сможет читать провайдера."
+    override val contributionPushOnlyHint =
+        "Bindings есть, но они push-only. В ADAPTERS выберите аккаунт для binding и включите API-capabilities."
+    override val contributionOpenAdapters = "ОТКРЫТЬ ADAPTERS"
+    override val contributionBinding = "BINDING"
+    override val contributionAccount = "АККАУНТ"
+    override val contributionNoAccount = "нет аккаунта"
+    override val contributionNoAccountHint =
+        "У binding нет аккаунта. Выберите подключённый аккаунт выше."
+    override val contributionManageAccounts = "УПРАВЛЯТЬ АККАУНТАМИ"
+    override val contributionRemoteUnknown = "URL remote неизвестен."
+    override val contributionNoBranch = "Нет текущей ветки (detached HEAD)."
+    override val contributionLoading = "ЧТЕНИЕ ПРОВАЙДЕРА…"
+    override val contributionStale = "УСТАРЕЛО"
+    override val contributionStaleHint =
+        "Показаны последние известные данные; обновление не удалось."
+    override val contributionRepository = "РЕПОЗИТОРИЙ"
+    override val contributionIdentity = "АККАУНТ"
+    override val contributionCanonical = "КАНОНИЧЕСКИЙ"
+    override val contributionDefaultBranch = "ВЕТКА ПО УМОЛЧАНИЮ"
+    override val contributionFork = "ФОРК"
+    override val contributionState = "CONTRIBUTION"
+    override val contributionReason = "ПРИЧИНА"
+    override val contributionEvidence = "ДАННЫЕ"
+    override val contributionPreflight = "PREFLIGHT"
+    override val contributionBranch = "ВЕТКА"
+    override val contributionDirty = "есть незакоммиченные изменения"
+    override val contributionClean = "чисто"
+    override val contributionNoUpstream = "нет upstream"
+    override val contributionCommits = "КОММИТЫ ВНЕ BASE"
+    override val contributionBaseMissing = "base-ветка недоступна локально"
+    override val contributionRemoteBranch = "ВЕТКА НА REMOTE"
+    override val contributionRemoteBranchPresent = "есть на remote"
+    override val contributionRemoteBranchMissing = "нет на remote — сначала push"
+    override val contributionRemoteBranchUnknown = "не проверено"
+    override val contributionExisting = "СУЩЕСТВУЮЩИЙ PR/MR"
+    override val contributionNoExisting = "нет"
+    override val contributionOpen = "ОТКРЫТЬ"
+    override val contributionCompare = "СРАВНИТЬ"
+    override val contributionCompareUnavailable = "compare URL не проверен"
+    override val contributionCreate = "СОЗДАТЬ"
+    override val contributionBase = "BASE"
+    override val contributionHead = "HEAD"
+    override val contributionTitlePlaceholder = "Заголовок"
+    override val contributionBodyPlaceholder = "Описание"
+    override val contributionDraft = "draft"
+    override val contributionPreview = "ПРЕВЬЮ"
+    override val contributionConfirmHint =
+        "После подтверждения провайдеру будет отправлен именно этот запрос."
+    override val contributionConfirm = "ПОДТВЕРДИТЬ СОЗДАНИЕ"
+    override val contributionCreating = "СОЗДАНИЕ…"
+    override val contributionCreated = "СОЗДАНО"
+    override val contributionEdit = "РЕДАКТИРОВАТЬ"
+    override val contributionPreviewEdit = "ПРЕВЬЮ ИЗМЕНЕНИЙ"
+    override val contributionConfirmEdit = "ПОДТВЕРДИТЬ ИЗМЕНЕНИЯ"
+    override val contributionEditSaved = "PR/MR обновлён."
+    override val contributionOpenPush = "ОТКРЫТЬ PUSH"
+    override val contributionOpenRepo = "ОТКРЫТЬ РЕПОЗИТОРИЙ"
+    override val contributionRefresh = "ОБНОВИТЬ"
+    override val contributionOpenFailed = "Не удалось открыть браузер; URL скопирован."
+    override val contributionKindOwn = "СВОЙ"
+    override val contributionKindCollaborator = "КОЛЛАБОРАТОР"
+    override val contributionKindFork = "ФОРК"
+    override val contributionKindReadOnly = "ТОЛЬКО ЧТЕНИЕ"
+    override val contributionKindUnknown = "НЕИЗВЕСТНО"
+    override val contributionConfidenceConfirmed = "подтверждено"
+    override val contributionConfidenceProbable = "вероятно"
+    override val contributionConfidenceUnknown = "неизвестно"
+    override val contributionBlockNoTarget = "upstream-репозиторий неизвестен"
+    override val contributionBlockUnknown = "недостаточно проверенных данных"
+    override val contributionBlockNoCapability = "capability создания не включена"
+    override val contributionBlockInvalidBranch = "некорректная base- или head-ветка"
+    override val contributionBlockSameBranch = "base и head — одна и та же ветка"
+    override val contributionBlockBranchMissing = "головной ветки нет на remote"
+    override val contributionBlockExisting = "уже есть открытый PR/MR"
+    override val contributionPairChanged =
+        "base/head изменены — обновите preflight перед созданием"
+    override val contributionReadOnly =
+        "Только чтение: сначала сделайте fork репозитория."
+    override val contributionReadOnlyHint =
+        "Fork не создаётся автоматически. Откройте страницу fork, создайте его в браузере и " +
+            "добавьте как remote."
+    override val contributionOpenFork = "ОТКРЫТЬ СТРАНИЦУ FORK"
+    override val contributionTitleRequired = "нужен заголовок"
+    override val contributionSignedOutHint =
+        "Выберите подключённый аккаунт или добавьте его в ADAPTERS."
+    override val contributionAccountSaveFailed =
+        "Не удалось сохранить выбор аккаунта для этого репозитория."
+    override val contributionRetryIn = "повтор через"
+    override val contributionPrOpen = "ОТКРЫТ"
+    override val contributionPrDraft = "ЧЕРНОВИК"
+    override val contributionPrMerged = "СЛИТ"
+    override val contributionPrClosed = "ЗАКРЫТ"
+    override val contributionStatus = "СТАТУС"
+    override val contributionMergeability = "СЛИЯНИЕ"
+    override val contributionChecks = "ПРОВЕРКИ"
+    override val contributionRefreshStatus = "ОБНОВИТЬ СТАТУС"
+    override val contributionMergeable = "можно слить"
+    override val contributionConflicting = "конфликты"
+    override val contributionBlocked = "заблокировано"
+    override val contributionStatusUnknown = "неизвестно"
+    override val contributionChecksPassing = "успешно"
+    override val contributionChecksPending = "в процессе"
+    override val contributionChecksFailing = "с ошибкой"
+    override fun contributionChecksCounts(passed: Int, pending: Int, failed: Int) =
+        "$passed успешно · $pending в процессе · $failed с ошибкой"
+    override val contributionGlossary = "ГЛОССАРИЙ"
+    override val contributionGlossaryHide = "СКРЫТЬ ГЛОССАРИЙ"
+    override val contributionGlossaryFork =
+        "ваша копия чужого репозитория; push идёт туда, затем PR в оригинал"
+    override val contributionGlossaryUpstream =
+        "исходный репозиторий, который принимает pull request"
+    override val contributionGlossaryBase =
+        "целевая ветка, в которую попадут изменения"
+    override val contributionGlossaryHead =
+        "ветка с вашими коммитами; для fork это owner:branch"
+    override val contributionGlossaryPr =
+        "pull request (GitHub) или merge request (GitLab): запрос на review и слияние head в base"
+    override val contributionGlossaryChecks =
+        "результаты CI от провайдера; панель показывает только сводку"
     override val pushConfirm = "PUSH"
     override val toastPushed = "push выполнен"
     override val toastAllBranchesPushed = "все ветки отправлены"
@@ -4365,6 +5260,7 @@ object RussianStrings : Strings {
     override val aiLanguageAuto = "авто"
     override val aiLanguageEnglish = "английский"
     override val aiLanguageRussian = "русский"
+    override val aiLanguageGerman = "немецкий"
     override val aiStyle = "стиль"
     override val aiStyleConventional = "conventional"
     override val aiStylePlain = "plain"
@@ -4413,6 +5309,8 @@ object RussianStrings : Strings {
     override val settingsAuthUsername = "HTTPS username"
     override val settingsAuthUsernameHint =
         "пусто — git; для deploy token может понадобиться отдельный username"
+    override val settingsAuthGitOnlyHint =
+        "Учётные данные для git-транспорта. Аккаунты провайдеров (GitHub, GitLab) подключаются в ADAPTERS внутри репозитория."
     override val settingsAuthToken = "HTTPS token"
     override val settingsAuthTokenHint =
         "хранится с AES-GCM-шифрованием, ключ лежит в каталоге настроек; защищает от случайных копий/бэкапов, но не от процессов того же пользователя. Используйте personal access token, а не пароль аккаунта."

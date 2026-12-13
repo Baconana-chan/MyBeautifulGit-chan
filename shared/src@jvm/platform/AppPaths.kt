@@ -43,4 +43,11 @@ object AppPaths {
     fun aiCredentialsFile(): Path = configDir.resolve("ai-credentials.bin")
 
     fun aiCredentialKeyFile(): Path = configDir.resolve("ai-credentials.key")
+
+    /** Provider account metadata; tokens are kept in the encrypted forge store. */
+    fun forgeConnectionsFile(): Path = configDir.resolve("forge-connections.properties")
+
+    fun forgeCredentialsFile(): Path = configDir.resolve("forge-credentials.bin")
+
+    fun forgeCredentialKeyFile(): Path = configDir.resolve("forge-credentials.key")
 }

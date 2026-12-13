@@ -44,8 +44,8 @@ class UpdateModelTest {
             assertNotNull(AppVersion.parse("1.2.3-beta.10")))
         assertNull(AppVersion.parse("1.2"))
         assertNull(AppVersion.parse("v1.2.3-"))
-        assertEquals(AppVersion.CURRENT_TAG, "v1.0.0")
-        assertEquals(AppVersion.current.display, "1.0.0")
+        assertEquals(AppVersion.CURRENT_TAG, "v1.1.0")
+        assertEquals(AppVersion.current.display, "1.1.0")
         assertFalse(AppVersion.current.isPrerelease)
     }
 

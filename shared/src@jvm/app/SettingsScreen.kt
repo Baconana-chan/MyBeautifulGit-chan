@@ -35,6 +35,7 @@ import org.baconana.mybeautifulgit_chan.ai.AiSettings
 import org.baconana.mybeautifulgit_chan.ai.CommitMessageGenerator
 import org.baconana.mybeautifulgit_chan.git.ShellFlavor
 import org.baconana.mybeautifulgit_chan.i18n.Language
+import org.baconana.mybeautifulgit_chan.i18n.Strings
 import org.baconana.mybeautifulgit_chan.domain.SshAuthMode
 import org.baconana.mybeautifulgit_chan.domain.UpdateChannel
 import org.baconana.mybeautifulgit_chan.platform.DesktopActions
@@ -116,6 +117,7 @@ fun SettingsScreen(
     var sshMode by remember { mutableStateOf(initial.sshMode) }
     var sshKeyPath by remember { mutableStateOf(initial.sshKeyPath) }
     var error by remember { mutableStateOf<String?>(null) }
+    var category by remember { mutableStateOf(SettingsCategory.Appearance) }
 
     fun checkForUpdates() {
         if (checkingUpdates) return
@@ -165,7 +167,7 @@ fun SettingsScreen(
                     .padding(18.dp),
             ) {
                 Text(
-                    "PREFERENCES",
+                    strings.settingsPreferences,
                     fontSize = 8.sp,
                     fontFamily = Term.mono,
                     fontWeight = FontWeight.SemiBold,
@@ -173,13 +175,34 @@ fun SettingsScreen(
                     letterSpacing = 1.4.sp,
                 )
                 Spacer(Modifier.height(12.dp))
+                SettingsCategory.entries.forEach { entry ->
+                    val selected = category == entry
+                    val label = entry.label(strings)
+                    Text(
+                        if (selected) "> $label" else "  $label",
+                        fontSize = 9.sp,
+                        fontFamily = Term.mono,
+                        color = if (selected) Term.green else Term.dim,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { category = entry }
+                            .a11yButton(
+                                label = label,
+                                selected = selected,
+                                role = Role.RadioButton,
+                            )
+                            .a11yFocusRing()
+                            .padding(vertical = 5.dp),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
                 Text(
-                    "applied on save",
+                    strings.settingsAppliedOnSave,
                     fontSize = 8.5.sp,
                     fontFamily = Term.mono,
                     color = Term.faint,
                 )
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
                     "git config --global",
                     fontSize = 8.sp,
@@ -192,515 +215,539 @@ fun SettingsScreen(
                 Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
                     .padding(horizontal = 34.dp, vertical = 20.dp),
             ) {
-                SectionLabel("APPEARANCE")
-                SettingRow("theme") {
-                    ThemeMode.entries.forEach { mode ->
-                        Choice(
-                            label = mode.label,
-                            selected = theme == mode,
-                            onClick = { theme = mode },
-                        )
-                    }
-                }
-                SettingRow("font") {
-                    FontChoice.entries.forEach { choice ->
-                        Choice(
-                            label = choice.label,
-                            selected = font == choice,
-                            onClick = { font = choice },
-                        )
-                    }
-                }
-                SettingRow(strings.settingsContrast) {
-                    Choice(
-                        label = strings.contrastNormal,
-                        selected = !highContrast,
-                        onClick = { highContrast = false },
-                    )
-                    Choice(
-                        label = strings.contrastHigh,
-                        selected = highContrast,
-                        onClick = { highContrast = true },
-                    )
-                }
-                Text(
-                    "Aa  git status  +  diff  —  commit",
-                    fontSize = 11.sp,
-                    fontFamily = font.family,
-                    color = Term.dim,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
-                )
-
-                Spacer(Modifier.height(14.dp))
-                SectionLabel("GIT")
-                Text(
-                    "executable",
-                    fontSize = 9.sp,
-                    fontFamily = Term.mono,
-                    color = Term.dim,
-                )
-                Spacer(Modifier.height(5.dp))
-                TermTextField(
-                    value = gitPath,
-                    onValueChange = { gitPath = it },
-                    placeholder = "auto-detect",
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    strings.settingsGitPathHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-
-                Spacer(Modifier.height(18.dp))
-                SectionLabel("BEHAVIOR")
-                Text(
-                    "default branch",
-                    fontSize = 9.sp,
-                    fontFamily = Term.mono,
-                    color = Term.dim,
-                )
-                Spacer(Modifier.height(5.dp))
-                TermTextField(
-                    value = defaultBranch,
-                    onValueChange = { defaultBranch = it },
-                    placeholder = "main",
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    strings.settingsDefaultBranchHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-                Spacer(Modifier.height(14.dp))
-                SettingRow(strings.settingsCopyShell) {
-                    Choice(
-                        label = "auto",
-                        selected = copyShell == null,
-                        onClick = { copyShell = null },
-                    )
-                    listOf(
-                        ShellFlavor.CMD,
-                        ShellFlavor.POWERSHELL,
-                        ShellFlavor.POSIX,
-                    ).forEach { shell ->
-                        Choice(
-                            label = shell.name.lowercase(),
-                            selected = copyShell == shell,
-                            onClick = { copyShell = shell },
-                        )
-                    }
-                }
-                Text(
-                    strings.settingsCopyShellHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-                Spacer(Modifier.height(14.dp))
-                SettingRow("folder picker") {
-                    Choice(
-                        label = "custom",
-                        selected = pickerMode == DirectoryPickerMode.Custom,
-                        onClick = { pickerMode = DirectoryPickerMode.Custom },
-                    )
-                    Choice(
-                        label = "system",
-                        selected = pickerMode == DirectoryPickerMode.System,
-                        onClick = { pickerMode = DirectoryPickerMode.System },
-                    )
-                }
-                SettingRow("language") {
-                    LanguageSwitch(language) { language = it }
-                }
-
-                Spacer(Modifier.height(18.dp))
-                SectionLabel("DESKTOP")
-                SettingRow(strings.settingsCloseToTray) {
-                    Choice(
-                        label = strings.settingsOff,
-                        selected = !closeToTray,
-                        onClick = { closeToTray = false },
-                    )
-                    Choice(
-                        label = strings.settingsOn,
-                        selected = closeToTray,
-                        onClick = { closeToTray = true },
-                    )
-                }
-                Text(
-                    strings.settingsCloseToTrayHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-                Spacer(Modifier.height(10.dp))
-                SettingRow(strings.settingsStartAtLogin) {
-                    Choice(
-                        label = strings.settingsOff,
-                        selected = !startAtLogin,
-                        onClick = { startAtLogin = false },
-                    )
-                    Choice(
-                        label = strings.settingsOn,
-                        selected = startAtLogin,
-                        onClick = { startAtLogin = true },
-                    )
-                }
-                Text(
-                    strings.settingsStartAtLoginHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-
-                Spacer(Modifier.height(18.dp))
-                SectionLabel("UPDATES")
-                SettingRow(strings.settingsUpdateChannel) {
-                    Choice(
-                        label = strings.settingsUpdateChannelChan,
-                        selected = updateChannel == UpdateChannel.Chan,
-                        onClick = {
-                            updateChannel = UpdateChannel.Chan
-                            releaseCheck = null
-                        },
-                    )
-                    Choice(
-                        label = strings.settingsUpdateChannelKun,
-                        selected = updateChannel == UpdateChannel.Kun,
-                        onClick = {
-                            updateChannel = UpdateChannel.Kun
-                            releaseCheck = null
-                        },
-                    )
-                }
-                Text(
-                    strings.settingsUpdateChannelHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ActionButton(
-                        key = null,
-                        label = if (checkingUpdates) {
-                            strings.settingsUpdateChecking
-                        } else {
-                            strings.settingsUpdateCheck
-                        },
-                        primary = true,
-                        enabled = !checkingUpdates,
-                        onClick = { checkForUpdates() },
-                    )
-                    releaseCheck
-                        ?.takeIf { it.status == ReleaseCheckStatus.UpdateAvailable }
-                        ?.release
-                        ?.let { release ->
-                            Spacer(Modifier.width(8.dp))
-                            ActionButton(
-                                key = null,
-                                label = strings.settingsUpdateOpen,
-                                onClick = { DesktopActions.openUrl(release.pageUrl) },
+                if (category == SettingsCategory.Appearance) {
+                    SectionLabel("APPEARANCE")
+                    SettingRow("theme") {
+                        ThemeMode.entries.forEach { mode ->
+                            Choice(
+                                label = mode.label,
+                                selected = theme == mode,
+                                onClick = { theme = mode },
                             )
                         }
-                }
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    strings.settingsUpdateNoInstall,
-                    fontSize = 8.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-                releaseCheck?.let { result ->
-                    val message = when (result.status) {
-                        ReleaseCheckStatus.UpdateAvailable -> strings.settingsUpdateAvailable(
-                            current = result.current.display,
-                            latest = result.release?.tag.orEmpty(),
+                    }
+                    SettingRow("font") {
+                        FontChoice.entries.forEach { choice ->
+                            Choice(
+                                label = choice.label,
+                                selected = font == choice,
+                                onClick = { font = choice },
+                            )
+                        }
+                    }
+                    SettingRow(strings.settingsContrast) {
+                        Choice(
+                            label = strings.contrastNormal,
+                            selected = !highContrast,
+                            onClick = { highContrast = false },
                         )
-                        ReleaseCheckStatus.UpToDate ->
-                            strings.settingsUpdateUpToDate(result.current.display)
-                        ReleaseCheckStatus.NoReleases -> strings.settingsUpdateNoReleases
-                        ReleaseCheckStatus.RepositoryUnavailable ->
-                            strings.settingsUpdateRepositoryUnavailable
-                        ReleaseCheckStatus.Failed ->
-                            strings.settingsUpdateFailed(result.failure.orEmpty())
+                        Choice(
+                            label = strings.contrastHigh,
+                            selected = highContrast,
+                            onClick = { highContrast = true },
+                        )
                     }
-                    val color = when (result.status) {
-                        ReleaseCheckStatus.UpdateAvailable -> Term.green
-                        ReleaseCheckStatus.UpToDate -> Term.dim
-                        else -> Term.amber
-                    }
-                    Spacer(Modifier.height(7.dp))
                     Text(
-                        message,
-                        fontSize = 8.5.sp,
-                        fontFamily = Term.mono,
-                        color = color,
+                        "Aa  git status  +  diff  —  commit",
+                        fontSize = 11.sp,
+                        fontFamily = font.family,
+                        color = Term.dim,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
                     )
+                    SettingRow("language") {
+                        LanguageSwitch(language) { language = it }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
                 }
 
-                Spacer(Modifier.height(18.dp))
-                SectionLabel(strings.aiSettingsSection)
-                SettingRow(strings.aiEnabled) {
-                    Choice(
-                        label = strings.settingsOff,
-                        selected = !aiEnabled,
-                        onClick = { aiEnabled = false },
-                    )
-                    Choice(
-                        label = strings.settingsOn,
-                        selected = aiEnabled,
-                        onClick = { aiEnabled = true },
-                    )
-                }
-                Text(
-                    strings.aiEnabledHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-                if (aiEnabled) {
-                    Spacer(Modifier.height(10.dp))
+                if (category == SettingsCategory.Git) {
+                    SectionLabel("GIT")
                     Text(
-                        strings.aiEndpoint,
+                        "executable",
                         fontSize = 9.sp,
                         fontFamily = Term.mono,
                         color = Term.dim,
                     )
                     Spacer(Modifier.height(5.dp))
                     TermTextField(
-                        value = aiEndpoint,
-                        onValueChange = { aiEndpoint = it },
-                        placeholder = "https://api.openai.com/v1/chat/completions",
+                        value = gitPath,
+                        onValueChange = { gitPath = it },
+                        placeholder = "auto-detect",
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        strings.settingsGitPathHint,
+                        fontSize = 8.5.sp,
+                        fontFamily = Term.mono,
+                        color = Term.faint,
+                    )
+
+                    Spacer(Modifier.height(18.dp))
+                    SectionLabel("BEHAVIOR")
+                    Text(
+                        "default branch",
+                        fontSize = 9.sp,
+                        fontFamily = Term.mono,
+                        color = Term.dim,
                     )
                     Spacer(Modifier.height(5.dp))
+                    TermTextField(
+                        value = defaultBranch,
+                        onValueChange = { defaultBranch = it },
+                        placeholder = "main",
+                    )
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        strings.aiEndpointHint,
+                        strings.settingsDefaultBranchHint,
+                        fontSize = 8.5.sp,
+                        fontFamily = Term.mono,
+                        color = Term.faint,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    SettingRow(strings.settingsCopyShell) {
+                        Choice(
+                            label = "auto",
+                            selected = copyShell == null,
+                            onClick = { copyShell = null },
+                        )
+                        listOf(
+                            ShellFlavor.CMD,
+                            ShellFlavor.POWERSHELL,
+                            ShellFlavor.POSIX,
+                        ).forEach { shell ->
+                            Choice(
+                                label = shell.name.lowercase(),
+                                selected = copyShell == shell,
+                                onClick = { copyShell = shell },
+                            )
+                        }
+                    }
+                    Text(
+                        strings.settingsCopyShellHint,
+                        fontSize = 8.5.sp,
+                        fontFamily = Term.mono,
+                        color = Term.faint,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    SettingRow("folder picker") {
+                        Choice(
+                            label = "custom",
+                            selected = pickerMode == DirectoryPickerMode.Custom,
+                            onClick = { pickerMode = DirectoryPickerMode.Custom },
+                        )
+                        Choice(
+                            label = "system",
+                            selected = pickerMode == DirectoryPickerMode.System,
+                            onClick = { pickerMode = DirectoryPickerMode.System },
+                        )
+                    }
+
+                    Spacer(Modifier.height(18.dp))
+                }
+
+                if (category == SettingsCategory.Desktop) {
+                    SectionLabel("DESKTOP")
+                    SettingRow(strings.settingsCloseToTray) {
+                        Choice(
+                            label = strings.settingsOff,
+                            selected = !closeToTray,
+                            onClick = { closeToTray = false },
+                        )
+                        Choice(
+                            label = strings.settingsOn,
+                            selected = closeToTray,
+                            onClick = { closeToTray = true },
+                        )
+                    }
+                    Text(
+                        strings.settingsCloseToTrayHint,
+                        fontSize = 8.5.sp,
+                        fontFamily = Term.mono,
+                        color = Term.faint,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SettingRow(strings.settingsStartAtLogin) {
+                        Choice(
+                            label = strings.settingsOff,
+                            selected = !startAtLogin,
+                            onClick = { startAtLogin = false },
+                        )
+                        Choice(
+                            label = strings.settingsOn,
+                            selected = startAtLogin,
+                            onClick = { startAtLogin = true },
+                        )
+                    }
+                    Text(
+                        strings.settingsStartAtLoginHint,
+                        fontSize = 8.5.sp,
+                        fontFamily = Term.mono,
+                        color = Term.faint,
+                    )
+
+                    Spacer(Modifier.height(18.dp))
+                }
+
+                if (category == SettingsCategory.Updates) {
+                    SectionLabel("UPDATES")
+                    SettingRow(strings.settingsUpdateChannel) {
+                        Choice(
+                            label = strings.settingsUpdateChannelChan,
+                            selected = updateChannel == UpdateChannel.Chan,
+                            onClick = {
+                                updateChannel = UpdateChannel.Chan
+                                releaseCheck = null
+                            },
+                        )
+                        Choice(
+                            label = strings.settingsUpdateChannelKun,
+                            selected = updateChannel == UpdateChannel.Kun,
+                            onClick = {
+                                updateChannel = UpdateChannel.Kun
+                                releaseCheck = null
+                            },
+                        )
+                    }
+                    Text(
+                        strings.settingsUpdateChannelHint,
+                        fontSize = 8.5.sp,
+                        fontFamily = Term.mono,
+                        color = Term.faint,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ActionButton(
+                            key = null,
+                            label = if (checkingUpdates) {
+                                strings.settingsUpdateChecking
+                            } else {
+                                strings.settingsUpdateCheck
+                            },
+                            primary = true,
+                            enabled = !checkingUpdates,
+                            onClick = { checkForUpdates() },
+                        )
+                        releaseCheck
+                            ?.takeIf { it.status == ReleaseCheckStatus.UpdateAvailable }
+                            ?.release
+                            ?.let { release ->
+                                Spacer(Modifier.width(8.dp))
+                                ActionButton(
+                                    key = null,
+                                    label = strings.settingsUpdateOpen,
+                                    onClick = { DesktopActions.openUrl(release.pageUrl) },
+                                )
+                            }
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        strings.settingsUpdateNoInstall,
                         fontSize = 8.sp,
                         fontFamily = Term.mono,
                         color = Term.faint,
                     )
-                    Spacer(Modifier.height(9.dp))
+                    releaseCheck?.let { result ->
+                        val message = when (result.status) {
+                            ReleaseCheckStatus.UpdateAvailable -> strings.settingsUpdateAvailable(
+                                current = result.current.display,
+                                latest = result.release?.tag.orEmpty(),
+                            )
+                            ReleaseCheckStatus.UpToDate ->
+                                strings.settingsUpdateUpToDate(result.current.display)
+                            ReleaseCheckStatus.NoReleases -> strings.settingsUpdateNoReleases
+                            ReleaseCheckStatus.RepositoryUnavailable ->
+                                strings.settingsUpdateRepositoryUnavailable
+                            ReleaseCheckStatus.Failed ->
+                                strings.settingsUpdateFailed(result.failure.orEmpty())
+                        }
+                        val color = when (result.status) {
+                            ReleaseCheckStatus.UpdateAvailable -> Term.green
+                            ReleaseCheckStatus.UpToDate -> Term.dim
+                            else -> Term.amber
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            message,
+                            fontSize = 8.5.sp,
+                            fontFamily = Term.mono,
+                            color = color,
+                        )
+                    }
+
+                    Spacer(Modifier.height(18.dp))
+                }
+
+                if (category == SettingsCategory.Ai) {
+                    SectionLabel(strings.aiSettingsSection)
+                    SettingRow(strings.aiEnabled) {
+                        Choice(
+                            label = strings.settingsOff,
+                            selected = !aiEnabled,
+                            onClick = { aiEnabled = false },
+                        )
+                        Choice(
+                            label = strings.settingsOn,
+                            selected = aiEnabled,
+                            onClick = { aiEnabled = true },
+                        )
+                    }
                     Text(
-                        strings.aiModel,
+                        strings.aiEnabledHint,
+                        fontSize = 8.5.sp,
+                        fontFamily = Term.mono,
+                        color = Term.faint,
+                    )
+                    if (aiEnabled) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            strings.aiEndpoint,
+                            fontSize = 9.sp,
+                            fontFamily = Term.mono,
+                            color = Term.dim,
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        TermTextField(
+                            value = aiEndpoint,
+                            onValueChange = { aiEndpoint = it },
+                            placeholder = "https://api.openai.com/v1/chat/completions",
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            strings.aiEndpointHint,
+                            fontSize = 8.sp,
+                            fontFamily = Term.mono,
+                            color = Term.faint,
+                        )
+                        Spacer(Modifier.height(9.dp))
+                        Text(
+                            strings.aiModel,
+                            fontSize = 9.sp,
+                            fontFamily = Term.mono,
+                            color = Term.dim,
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        TermTextField(
+                            value = aiModel,
+                            onValueChange = { aiModel = it },
+                            placeholder = "gpt-4o-mini",
+                        )
+                        Spacer(Modifier.height(9.dp))
+                        Text(
+                            strings.aiApiKey,
+                            fontSize = 9.sp,
+                            fontFamily = Term.mono,
+                            color = Term.dim,
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        TermTextField(
+                            value = aiApiKey,
+                            onValueChange = { aiApiKey = it },
+                            placeholder = "sk-…",
+                            secret = true,
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            strings.aiApiKeyHint,
+                            fontSize = 8.sp,
+                            fontFamily = Term.mono,
+                            color = Term.faint,
+                        )
+                        Spacer(Modifier.height(9.dp))
+                        SettingRow(strings.aiMessageLanguage) {
+                            AiMessageLanguage.entries.forEach { language ->
+                                Choice(
+                                    label = when (language) {
+                                        AiMessageLanguage.Auto -> strings.aiLanguageAuto
+                                        AiMessageLanguage.English -> strings.aiLanguageEnglish
+                                        AiMessageLanguage.Russian -> strings.aiLanguageRussian
+                                        AiMessageLanguage.German -> strings.aiLanguageGerman
+                                    },
+                                    selected = aiMessageLanguage == language,
+                                    onClick = { aiMessageLanguage = language },
+                                )
+                            }
+                        }
+                        SettingRow(strings.aiStyle) {
+                            AiCommitStyle.entries.forEach { style ->
+                                Choice(
+                                    label = when (style) {
+                                        AiCommitStyle.Conventional -> strings.aiStyleConventional
+                                        AiCommitStyle.Plain -> strings.aiStylePlain
+                                    },
+                                    selected = aiStyle == style,
+                                    onClick = { aiStyle = style },
+                                )
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                strings.aiMaxDiff,
+                                fontSize = 9.sp,
+                                fontFamily = Term.mono,
+                                color = Term.dim,
+                                modifier = Modifier.width(140.dp),
+                            )
+                            TermTextField(
+                                value = aiMaxDiffText,
+                                onValueChange = { aiMaxDiffText = it },
+                                placeholder = "12000",
+                                modifier = Modifier.width(110.dp),
+                            )
+                            Spacer(Modifier.width(16.dp))
+                            Text(
+                                strings.aiTemperature,
+                                fontSize = 9.sp,
+                                fontFamily = Term.mono,
+                                color = Term.dim,
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            TermTextField(
+                                value = aiTemperatureText,
+                                onValueChange = { aiTemperatureText = it },
+                                placeholder = "0.2",
+                                modifier = Modifier.width(70.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        SettingRow(strings.aiAllowLocalHttp) {
+                            Choice(
+                                label = strings.settingsOff,
+                                selected = !aiAllowLocalHttp,
+                                onClick = { aiAllowLocalHttp = false },
+                            )
+                            Choice(
+                                label = strings.settingsOn,
+                                selected = aiAllowLocalHttp,
+                                onClick = { aiAllowLocalHttp = true },
+                            )
+                        }
+                        Text(
+                            strings.aiAllowLocalHttpHint,
+                            fontSize = 8.sp,
+                            fontFamily = Term.mono,
+                            color = Term.faint,
+                        )
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            strings.aiSecurityHint,
+                            fontSize = 8.sp,
+                            fontFamily = Term.mono,
+                            color = Term.amber,
+                        )
+                    }
+
+                    Spacer(Modifier.height(18.dp))
+                }
+
+                if (category == SettingsCategory.Authentication) {
+                    SectionLabel("AUTHENTICATION")
+                    Text(
+                        strings.settingsAuthGitOnlyHint,
+                        fontSize = 8.5.sp,
+                        fontFamily = Term.mono,
+                        color = Term.faint,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        strings.settingsAuthUsername,
                         fontSize = 9.sp,
                         fontFamily = Term.mono,
                         color = Term.dim,
                     )
                     Spacer(Modifier.height(5.dp))
                     TermTextField(
-                        value = aiModel,
-                        onValueChange = { aiModel = it },
-                        placeholder = "gpt-4o-mini",
+                        value = authUsername,
+                        onValueChange = { authUsername = it },
+                        placeholder = "git",
                     )
-                    Spacer(Modifier.height(9.dp))
+                    Spacer(Modifier.height(5.dp))
                     Text(
-                        strings.aiApiKey,
+                        strings.settingsAuthUsernameHint,
+                        fontSize = 8.5.sp,
+                        fontFamily = Term.mono,
+                        color = Term.faint,
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        strings.settingsAuthToken,
                         fontSize = 9.sp,
                         fontFamily = Term.mono,
                         color = Term.dim,
                     )
                     Spacer(Modifier.height(5.dp))
                     TermTextField(
-                        value = aiApiKey,
-                        onValueChange = { aiApiKey = it },
-                        placeholder = "sk-…",
+                        value = authToken,
+                        onValueChange = { authToken = it },
+                        placeholder = "personal access token",
                         secret = true,
                     )
                     Spacer(Modifier.height(5.dp))
                     Text(
-                        strings.aiApiKeyHint,
-                        fontSize = 8.sp,
+                        strings.settingsAuthTokenHint,
+                        fontSize = 8.5.sp,
                         fontFamily = Term.mono,
                         color = Term.faint,
                     )
-                    Spacer(Modifier.height(9.dp))
-                    SettingRow(strings.aiMessageLanguage) {
-                        AiMessageLanguage.entries.forEach { language ->
-                            Choice(
-                                label = when (language) {
-                                    AiMessageLanguage.Auto -> strings.aiLanguageAuto
-                                    AiMessageLanguage.English -> strings.aiLanguageEnglish
-                                    AiMessageLanguage.Russian -> strings.aiLanguageRussian
-                                },
-                                selected = aiMessageLanguage == language,
-                                onClick = { aiMessageLanguage = language },
-                            )
-                        }
-                    }
-                    SettingRow(strings.aiStyle) {
-                        AiCommitStyle.entries.forEach { style ->
-                            Choice(
-                                label = when (style) {
-                                    AiCommitStyle.Conventional -> strings.aiStyleConventional
-                                    AiCommitStyle.Plain -> strings.aiStylePlain
-                                },
-                                selected = aiStyle == style,
-                                onClick = { aiStyle = style },
-                            )
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            strings.aiMaxDiff,
-                            fontSize = 9.sp,
-                            fontFamily = Term.mono,
-                            color = Term.dim,
-                            modifier = Modifier.width(140.dp),
-                        )
-                        TermTextField(
-                            value = aiMaxDiffText,
-                            onValueChange = { aiMaxDiffText = it },
-                            placeholder = "12000",
-                            modifier = Modifier.width(110.dp),
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        Text(
-                            strings.aiTemperature,
-                            fontSize = 9.sp,
-                            fontFamily = Term.mono,
-                            color = Term.dim,
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        TermTextField(
-                            value = aiTemperatureText,
-                            onValueChange = { aiTemperatureText = it },
-                            placeholder = "0.2",
-                            modifier = Modifier.width(70.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(7.dp))
-                    SettingRow(strings.aiAllowLocalHttp) {
-                        Choice(
-                            label = strings.settingsOff,
-                            selected = !aiAllowLocalHttp,
-                            onClick = { aiAllowLocalHttp = false },
-                        )
-                        Choice(
-                            label = strings.settingsOn,
-                            selected = aiAllowLocalHttp,
-                            onClick = { aiAllowLocalHttp = true },
-                        )
-                    }
+
+                    Spacer(Modifier.height(12.dp))
                     Text(
-                        strings.aiAllowLocalHttpHint,
-                        fontSize = 8.sp,
+                        strings.settingsAuthHelper,
+                        fontSize = 9.sp,
+                        fontFamily = Term.mono,
+                        color = Term.dim,
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    TermTextField(
+                        value = credentialHelper,
+                        onValueChange = { credentialHelper = it },
+                        placeholder = "system default",
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        strings.settingsAuthHelperHint,
+                        fontSize = 8.5.sp,
                         fontFamily = Term.mono,
                         color = Term.faint,
                     )
-                    Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(5.dp))
                     Text(
-                        strings.aiSecurityHint,
+                        strings.settingsAuthHelperWarning,
                         fontSize = 8.sp,
                         fontFamily = Term.mono,
                         color = Term.amber,
                     )
-                }
 
-                Spacer(Modifier.height(18.dp))
-                SectionLabel("AUTHENTICATION")
-                Text(
-                    strings.settingsAuthUsername,
-                    fontSize = 9.sp,
-                    fontFamily = Term.mono,
-                    color = Term.dim,
-                )
-                Spacer(Modifier.height(5.dp))
-                TermTextField(
-                    value = authUsername,
-                    onValueChange = { authUsername = it },
-                    placeholder = "git",
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    strings.settingsAuthUsernameHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    strings.settingsAuthToken,
-                    fontSize = 9.sp,
-                    fontFamily = Term.mono,
-                    color = Term.dim,
-                )
-                Spacer(Modifier.height(5.dp))
-                TermTextField(
-                    value = authToken,
-                    onValueChange = { authToken = it },
-                    placeholder = "personal access token",
-                    secret = true,
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    strings.settingsAuthTokenHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    strings.settingsAuthHelper,
-                    fontSize = 9.sp,
-                    fontFamily = Term.mono,
-                    color = Term.dim,
-                )
-                Spacer(Modifier.height(5.dp))
-                TermTextField(
-                    value = credentialHelper,
-                    onValueChange = { credentialHelper = it },
-                    placeholder = "system default",
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    strings.settingsAuthHelperHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    strings.settingsAuthHelperWarning,
-                    fontSize = 8.sp,
-                    fontFamily = Term.mono,
-                    color = Term.amber,
-                )
-
-                Spacer(Modifier.height(14.dp))
-                SettingRow(strings.settingsAuthSsh) {
-                    Choice(
-                        label = strings.settingsAuthSshAgent,
-                        selected = sshMode == SshAuthMode.Agent,
-                        onClick = { sshMode = SshAuthMode.Agent },
-                    )
-                    Choice(
-                        label = strings.settingsAuthSshKey,
-                        selected = sshMode == SshAuthMode.Key,
-                        onClick = { sshMode = SshAuthMode.Key },
-                    )
-                }
-                if (sshMode == SshAuthMode.Key) {
+                    Spacer(Modifier.height(14.dp))
+                    SettingRow(strings.settingsAuthSsh) {
+                        Choice(
+                            label = strings.settingsAuthSshAgent,
+                            selected = sshMode == SshAuthMode.Agent,
+                            onClick = { sshMode = SshAuthMode.Agent },
+                        )
+                        Choice(
+                            label = strings.settingsAuthSshKey,
+                            selected = sshMode == SshAuthMode.Key,
+                            onClick = { sshMode = SshAuthMode.Key },
+                        )
+                    }
+                    if (sshMode == SshAuthMode.Key) {
+                        Spacer(Modifier.height(5.dp))
+                        TermTextField(
+                            value = sshKeyPath,
+                            onValueChange = { sshKeyPath = it },
+                            placeholder = "C:\\Users\\you\\.ssh\\id_ed25519",
+                        )
+                    }
                     Spacer(Modifier.height(5.dp))
-                    TermTextField(
-                        value = sshKeyPath,
-                        onValueChange = { sshKeyPath = it },
-                        placeholder = "C:\\Users\\you\\.ssh\\id_ed25519",
+                    Text(
+                        strings.settingsAuthSshKeyHint,
+                        fontSize = 8.5.sp,
+                        fontFamily = Term.mono,
+                        color = Term.faint,
                     )
                 }
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    strings.settingsAuthSshKeyHint,
-                    fontSize = 8.5.sp,
-                    fontFamily = Term.mono,
-                    color = Term.faint,
-                )
-
                 error?.let {
                     Spacer(Modifier.height(14.dp))
                     ErrorBanner(it, onDismiss = { error = null })
@@ -790,6 +837,25 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+private enum class SettingsCategory {
+    Appearance,
+    Git,
+    Desktop,
+    Updates,
+    Ai,
+    Authentication,
+    ;
+
+    fun label(strings: Strings): String = when (this) {
+        Appearance -> strings.settingsCategoryAppearance
+        Git -> strings.settingsCategoryGit
+        Desktop -> strings.settingsCategoryDesktop
+        Updates -> strings.settingsCategoryUpdates
+        Ai -> strings.settingsCategoryAi
+        Authentication -> strings.settingsCategoryAuthentication
     }
 }
 

@@ -7,6 +7,8 @@ This guide answers “how do I …?” for MyBeautifulGit-chan. It is task-orien
 repository, make a commit, synchronize, rewrite history, and — most importantly — understand what
 is at risk and how to get back.
 
+German: [Benutzerhandbuch](/docs/de) — the German edition of this guide.
+
 For installation, build commands and the feature overview see the repository README. Product
 milestones are tracked in `TODO.md`; security notes live in `SECURITY_TODO.md`. Both files sit in
 the repository root.
@@ -27,6 +29,8 @@ system Git executable, so the equivalent command is always the source of truth. 
 - [Undo and the recovery toolkit](#undo-and-the-recovery-toolkit)
 - [Dangerous operations and rollback](#dangerous-operations-and-rollback)
 - [Custom Git Host](#custom-git-host)
+- [Provider accounts and adapters](#provider-accounts-and-adapters)
+- [Publish to several remotes](#publish-to-several-remotes)
 - [AI commit messages](#ai-commit-messages)
 - [Security notes](#security-notes)
 - [Troubleshooting](#troubleshooting)
@@ -44,6 +48,10 @@ system Git executable, so the equivalent command is always the source of truth. 
   ask for confirmation; the command console is intentionally unguarded and can run raw Git.
 - A Git command may still fail because of hooks, permissions, authentication, an index lock or
   repository state. Read the stderr panel; it is more useful than a generic error toast.
+- The interface is available in English, Russian and German. Change it under Settings →
+  appearance; the AI commit-message prompt follows the same language. The German UI is fully
+  translated, but a native-speaker review and a narrow-layout check are still open. Terminal
+  headings and Git commands stay English in every language.
 
 ## Open, clone or initialize a repository
 
@@ -894,6 +902,144 @@ Credentials are redacted in the UI. If the URL field is hidden because a credent
 it, edit the remote with the full replacement URL or move authentication to a credential helper.
 For self-hosted forges, the absence of permission/PR data is expected, not a failed API call.
 
+## Provider accounts and adapters
+
+**Where:** repository header → **adapters**; provider view → **contrib**.
+
+Level 2 talks to the GitHub and GitLab APIs. It is optional: without an account every binding stays
+push-only and ordinary Git operations do not change.
+
+### Connect an account
+
+1. Open **adapters** → **PROVIDER ACCOUNTS** → **+ CONNECT ACCOUNT**.
+2. Choose the provider, enter the account name, an optional display name and a token.
+3. Choose **CONNECT**. The token is stored in the encrypted credential store. It is never used for
+   `git push`, never shown again and never written to settings or logs.
+
+A token gives API access only. Push and fetch still use the Git credential helper or SSH.
+
+- **GitHub token scopes.** A classic PAT needs `repo` for private repositories and PR creation, or
+  `public_repo` when public repositories are enough. A fine-grained PAT needs Metadata read,
+  Contents read, Pull requests write and Checks read. Without Checks read the checks summary does
+  not work. Check the exact set on your account before first use.
+- **GitLab token scopes.** `read_user` and `read_api` are enough to read; add `api` only to create
+  merge requests. The connect form shows the same hints for the selected provider.
+- **verify** calls `GET /user` and stores the login plus the token scopes that the provider
+  reports. GitHub sends `X-OAuth-Scopes`; GitLab does not report scopes.
+- **pause** stops API requests for the account without deleting the token; **resume** turns it
+  back on.
+- The account row shows the stored scopes or `scopes: not reported`.
+- Each account card also shows **used by N known repositories** and lists the repository name and
+  path. The card states that only open tabs and recent repositories are counted. This is not every
+  repository on disk: a repository the app has never opened is not included, so the number can be
+  lower than the real total. Repositories with only inactive bindings still count, because removing
+  the account would affect them, and they carry an `inactive` marker.
+
+### Activate a binding
+
+1. In **BINDINGS** choose a remote and press **+ ADD BINDING**.
+2. Select the account in the **ACCOUNT** row. A binding without an account is push-only.
+3. Choose a mode: **PushOnly**, **Selected** or **Full**.
+4. Enable the binding with `[x]` **active in this repository**.
+
+Several bindings may use the same remote, for example one account for API work and another for
+testing. Each binding shows a short `#id`. A publish target names one binding explicitly; `none`
+keeps the target push-only.
+
+Connected is not active: a global account does nothing in a repository until its binding is
+enabled. `[provider default]` is the account that new bindings for the same host start with.
+Choosing **set default** also fills existing push-only bindings that have no account when the
+remote host matches; their mode and activation stay unchanged.
+
+Capabilities that a provider cannot support stay visible with a reason. In **Full** mode dangerous
+capabilities, such as creating a pull request, wait for a separate click before they are used.
+
+Each binding stores the remote name and its normalised `host/owner/repo` identity. If the remote URL
+changes, API use stops with **remote changed**. Check the new identity and press **CONFIRM REMOTE**
+before any API request. If the remote name disappears, the binding shows **remote missing** and
+lets you choose another remote; it is never redirected silently. CONTRIBUTION uses the same check.
+
+### API settings
+
+**Where:** `adapters` → **API SETTINGS**.
+
+These values are stored per repository:
+
+- **cache TTL** for provider metadata;
+- default **base branch**, **draft** flag and **title/body templates** for new PRs/MRs;
+- a note that rate limits come from provider headers and requests are not retried automatically.
+
+Cached GET responses keep `ETag` and `Last-Modified`. A refresh or an expired entry sends
+`If-None-Match`/`If-Modified-Since`; `304 Not Modified` reuses the cached body. If the network
+fails, the panel keeps the last successful data and marks it **STALE** instead of showing an empty
+or false fresh state.
+
+The account and its scopes stay in **PROVIDER ACCOUNTS**. The API base URL is fixed; self-hosted
+API endpoints are not part of 1.1.
+
+### Contribution panel
+
+The **contrib** panel reads the provider only for an active binding with an account and
+capabilities. It shows the account, canonical repository, default branch, fork/upstream, permission
+evidence, contribution state and an existing PR/MR.
+
+- The panel reads nothing until you refresh or open it; ordinary repository work never calls the API.
+- **Create PR/MR** shows the exact endpoint, base, head, title and body first. Creation happens only
+  after confirmation. Title and body templates from **API SETTINGS** prefill this form.
+- After creation, **REFRESH STATUS** reads the PR/MR state, mergeability and checks. GitHub checks
+  use check runs and need the `checks` capability; GitLab uses the head pipeline. Nothing is
+  merged, approved or polled automatically.
+- **EDIT** after creation changes the title and body. The panel shows the exact PATCH (GitHub) or
+  PUT (GitLab) request first and sends it only after **CONFIRM EDIT**. GitHub draft state is not
+  changed; GitLab keeps the `Draft:` title prefix. Templates from **API SETTINGS** fill the create
+  form, not an existing PR/MR.
+- **GLOSSARY** explains fork, upstream, base, head, PR/MR and checks in the panel. The terms stay
+  English; only the explanations follow the UI language.
+- The app never pushes, forks or merges in the background. If the branch is not on the remote, the
+  panel explains it and opens the normal push flow.
+- For **READ ONLY**, the panel explains that a fork is needed and offers **OPEN FORK PAGE**. The app
+  does not create the fork and does not add a remote: create the fork in the browser, then add it
+  with normal Git commands.
+- With no account, an expired token or a custom host, the panel shows what is missing and keeps a
+  manual compare URL instead of guessing permissions.
+
+## Publish to several remotes
+
+**Where:** repository header → **publish**.
+
+One run pushes the current branch to several remotes. It does not need a provider account.
+
+1. Add one target per remote and set the destination branch. The source is the current local branch.
+2. Mark one target as **primary**, and set **required** or **optional** for each target.
+   If the remote has bindings, choose one in the **binding** row. A binding from another remote is
+   rejected before any push. The PR/MR suggestion after publish uses the primary target's binding.
+3. Optional: enable `--force-with-lease` or **tags** for a target, set the run **timeout**, or
+   **set upstream**. Upstream changes only for the primary target; other targets get an explicit
+   `src:dst` refspec. Tags are pushed by that target only.
+4. Optional: press **CHECK TARGETS** to run `git ls-remote --heads` for every target. It shows
+   whether the destination branch exists, will be created, or the remote cannot be reached. An
+   invalid remote or branch gets its own error and is skipped without running `git ls-remote`.
+   This check does not push and does not call a provider API.
+5. Read the **COMMANDS** preview, then confirm **PUBLISH**.
+
+The app runs one `git push` per target, one after another. There is no cross-host atomicity: a
+failed optional target does not undo successful ones. The result matrix shows status, redacted
+command, error and duration per target; **RETRY FAILED** retries only failed targets.
+
+Every completed run is also kept in a separate **PUBLISH RUNS** journal below the matrix. It shows
+the last five runs with the source branch, how many targets succeeded and the first failure. The
+journal stores the last 20 runs in `git-chan/publish-runs.properties` with redacted commands and
+bounded messages. It records what was sent and what happened; it is **not an undo log** and does not
+roll back a push that reached a remote.
+
+After a successful primary push, an active API binding for the primary remote adds a **create
+PR/MR** button. It only opens CONTRIBUTION with that repository; nothing is created until you review
+the preview and confirm. Without such a binding the button stays hidden and publish remains
+push-only.
+
+Uncommitted changes are not sent. A detached HEAD must become a branch first. `--force` is not
+offered for several targets; use `--force-with-lease` on the target that needs it.
+
 ## AI commit messages
 
 **Where:** commit message area → **GENERATE** (enabled in Settings).
@@ -910,6 +1056,10 @@ By default only the staged diff is sent. **WORKTREE** is a separate explicit act
 unstaged and untracked text files. `.env`, credential/key files and binary patches are excluded, and
 common secret patterns are redacted, but redaction is best-effort: the configured endpoint receives
 the remaining diff. Do not send a diff containing a secret to an endpoint you do not trust.
+
+Reasoning models may spend the output budget before writing the final line. The app uses a larger
+budget and retries once with more room when `finish_reason` is `length`. If the message is still
+empty, choose a non-reasoning model.
 
 The API key is not stored in `settings.properties`, prompts, logs or the Git journal. See
 [Security notes](#security-notes).
@@ -938,6 +1088,14 @@ The API key is not stored in `settings.properties`, prompts, logs or the Git jou
 
 Install Git or set its path in **Settings**. The app verifies `git --version`; a stale PATH entry or
 an incomplete command-line-tools shim on macOS is not enough.
+
+### Windows falls back to OpenGL
+
+Skiko tries DirectX 12 first on Windows. If the driver or a remote session cannot create a device,
+the app falls back to OpenGL. It stores the working API as `render.apiFallback` in
+`settings.properties` and uses it on later starts. After a driver update, close the app and remove
+that line to try DirectX 12 again. An explicit `SKIKO_RENDER_API` or `-Dskiko.renderApi` overrides
+the saved value.
 
 ### Push rejected / non-fast-forward
 

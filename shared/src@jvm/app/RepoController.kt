@@ -66,7 +66,27 @@ import org.baconana.mybeautifulgit_chan.domain.PatchMailbox
 import org.baconana.mybeautifulgit_chan.domain.PatchMailboxParser
 import org.baconana.mybeautifulgit_chan.domain.PushForce
 import org.baconana.mybeautifulgit_chan.domain.PushMode
+import org.baconana.mybeautifulgit_chan.domain.forge.ForgeAccounts
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishIssue
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishIssueCode
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishOutcome
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishPlan
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishRequest
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishTarget
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishTargetCheck
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishTargetResult
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishTargetStatus
+import org.baconana.mybeautifulgit_chan.domain.forge.buildPublishPlan
+import org.baconana.mybeautifulgit_chan.domain.forge.validPublishBranchName
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishRun
+import org.baconana.mybeautifulgit_chan.domain.forge.PublishRunEntry
+import org.baconana.mybeautifulgit_chan.platform.AdapterSettings
+import org.baconana.mybeautifulgit_chan.platform.AdapterStore
+import org.baconana.mybeautifulgit_chan.platform.ForgeAccountStore
+import org.baconana.mybeautifulgit_chan.platform.PublishRunStore
+import java.util.UUID
 import org.baconana.mybeautifulgit_chan.domain.PushOptions
+import org.baconana.mybeautifulgit_chan.domain.parseRemoteUrl
 import org.baconana.mybeautifulgit_chan.domain.PullMode
 import org.baconana.mybeautifulgit_chan.domain.RebaseCommand
 import org.baconana.mybeautifulgit_chan.domain.RebasePlan
@@ -3374,6 +3394,284 @@ class RepoController(
         return runCommitAction(pushArgs(cleanRemote, normalized), message)
     }
 
+    /** Adapter bindings and publish targets for this repository. */
+    fun loadAdapterSettings(): AdapterSettings =
+        withRemoteIdentities(
+            runCatching { AdapterStore.forRepository(repository.commonDir).load() }
+                .getOrElse { AdapterSettings() },
+        )
+
+    /** Last publish runs for this repository, newest first. */
+    fun loadPublishRuns(): List<PublishRun> =
+        runCatching { PublishRunStore.forRepository(repository.commonDir).load() }
+            .getOrElse { emptyList() }
+
+    /** Global provider accounts; reading them never activates a repository binding. */
+    fun loadForgeAccounts(): ForgeAccounts =
+        runCatching { ForgeAccountStore().load() }.getOrElse { ForgeAccounts() }
+
+    /** Persists bindings and modes; global accounts and tokens are untouched. */
+    fun saveAdapterSettings(settings: AdapterSettings): Boolean =
+        runCatching {
+            AdapterStore.forRepository(repository.commonDir).save(withRemoteIdentities(settings))
+        }.isSuccess
+
+    /**
+     * Backfills the normalised `host/owner/repo` for legacy bindings. A saved
+     * identity is never overwritten: a URL change must be confirmed in ADAPTERS.
+     */
+    private fun withRemoteIdentities(settings: AdapterSettings): AdapterSettings =
+        settings.copy(
+            bindings = settings.bindings.map { binding ->
+                if (binding.remoteIdentity != null) {
+                    binding
+                } else {
+                    binding.copy(remoteIdentity = normalizedRemoteIdentity(binding.remote))
+                }
+            },
+        )
+
+    private fun normalizedRemoteIdentity(remote: String): String? =
+        remoteUrls[remote]?.let { parseRemoteUrl(it).fullName }
+
+    /** Persists publish targets without touching bindings or global accounts. */
+    fun savePublishTargets(
+        targets: List<PublishTarget>,
+        setUpstream: Boolean,
+        timeoutSeconds: Long = PublishRequest.DEFAULT_TIMEOUT_SECONDS,
+    ): Boolean {
+        val store = AdapterStore.forRepository(repository.commonDir)
+        val current = withRemoteIdentities(
+            runCatching { store.load() }.getOrElse { AdapterSettings() },
+        )
+        val timeout = timeoutSeconds.coerceIn(
+            PublishRequest.MIN_TIMEOUT_SECONDS,
+            PublishRequest.MAX_TIMEOUT_SECONDS,
+        )
+        return runCatching {
+            store.save(
+                current.copy(
+                    publishTargets = targets,
+                    setUpstream = setUpstream,
+                    publishTimeoutSeconds = timeout,
+                ),
+            )
+        }.isSuccess
+    }
+
+    /**
+     * Sends the current branch to every target, one `git push` per target and
+     * sequentially. Successful targets stay successful when a later one fails;
+     * only failed targets are retried. There is no cross-host atomicity.
+     */
+    suspend fun publish(
+        targets: List<PublishTarget>,
+        setUpstream: Boolean = false,
+        timeoutSeconds: Long = PublishRequest.DEFAULT_TIMEOUT_SECONDS,
+    ): PublishOutcome? {
+        val source = refs.firstOrNull {
+            it.kind == RefKind.LocalBranch && it.isHead
+        }?.shortName
+        if (source.isNullOrBlank()) {
+            error = strings.publishDetached
+            return null
+        }
+        val seconds = timeoutSeconds.coerceIn(
+            PublishRequest.MIN_TIMEOUT_SECONDS,
+            PublishRequest.MAX_TIMEOUT_SECONDS,
+        )
+        val plan = buildPublishPlan(
+            request = PublishRequest(
+                sourceBranch = source,
+                targets = targets,
+                setUpstream = setUpstream,
+                timeoutSeconds = seconds,
+            ),
+            remotes = remotes,
+            bindings = runCatching {
+                AdapterStore.forRepository(repository.commonDir).load().bindings
+            }.getOrDefault(emptyList()),
+        )
+        if (!plan.canRun) {
+            error = publishIssueText(plan)
+            return null
+        }
+
+        val startedAt = System.currentTimeMillis()
+        val results = mutableListOf<PublishTargetResult>()
+        for (step in plan.steps) {
+            val started = System.currentTimeMillis()
+            val result = runGit(
+                args = step.args,
+                environment = NONINTERACTIVE_OPERATION_ENV,
+                timeoutSeconds = seconds,
+            )
+            results += PublishTargetResult(
+                target = step.target,
+                refspec = step.refspec,
+                status = when {
+                    result == null -> PublishTargetStatus.Failed
+                    result.ok -> PublishTargetStatus.Succeeded
+                    else -> PublishTargetStatus.Failed
+                },
+                exitCode = result?.exitCode ?: -1,
+                message = when {
+                    result == null -> error.orEmpty()
+                    result.ok -> ""
+                    else -> publishFailureMessage(result)
+                },
+                durationMs = System.currentTimeMillis() - started,
+            )
+        }
+
+        refresh()
+        val outcome = PublishOutcome(results)
+        val run = PublishRun(
+            id = "run-${UUID.randomUUID().toString().take(8)}",
+            startedAtEpochMillis = startedAt,
+            sourceBranch = source,
+            setUpstream = setUpstream,
+            results = outcome.results.mapIndexed { index, result ->
+                PublishRunEntry(
+                    remote = result.target.remote,
+                    refspec = result.refspec,
+                    command = (listOf("git") + plan.steps[index].args).joinToString(" "),
+                    succeeded = result.status == PublishTargetStatus.Succeeded,
+                    durationMs = result.durationMs,
+                    message = result.message,
+                )
+            },
+        )
+        runCatching { PublishRunStore.forRepository(repository.commonDir).record(run) }
+        // A failed optional target must not leave its push error in the banner:
+        // the run as a whole succeeded and the result matrix already shows it.
+        if (outcome.ok) error = null
+        val command = plan.steps.joinToString(" ; ") { step ->
+            (listOf("git") + step.args).joinToString(" ")
+        }
+        val counts = "${outcome.succeeded.size}/${results.size}"
+        when {
+            outcome.failed.isEmpty() -> publishToast(
+                message = "${strings.publishToastSucceeded} ($counts)",
+                command = command,
+                success = true,
+            )
+
+            outcome.ok -> publishToast(
+                message = "${strings.publishToastPartial} ($counts)",
+                command = command,
+                success = true,
+            )
+
+            else -> {
+                error = "${strings.publishToastFailed} ($counts)"
+                publishToast(
+                    message = "${strings.publishToastFailed} ($counts)",
+                    command = command,
+                    success = false,
+                )
+            }
+        }
+        return outcome
+    }
+
+    /**
+     * Explicit push-target check. Runs `git ls-remote --heads` once per target
+     * and only when the user presses the button. It never pushes and never
+     * calls a provider API.
+     */
+    suspend fun checkPublishTargets(
+        targets: List<PublishTarget>,
+        timeoutSeconds: Long = PublishRequest.DEFAULT_TIMEOUT_SECONDS,
+    ): List<PublishTargetCheck> {
+        val seconds = timeoutSeconds.coerceIn(
+            PublishRequest.MIN_TIMEOUT_SECONDS,
+            PublishRequest.MAX_TIMEOUT_SECONDS,
+        )
+        val knownRemotes = remotes.toSet()
+        val checks = mutableListOf<PublishTargetCheck>()
+        for (target in targets) {
+            val remote = target.remote.trim()
+            val destination = target.destinationBranch.trim()
+            if (remote !in knownRemotes) {
+                checks += PublishTargetCheck(
+                    target = target,
+                    reachable = false,
+                    invalid = true,
+                    message = strings.publishInvalidRemote,
+                )
+                continue
+            }
+            if (!validPublishBranchName(destination)) {
+                checks += PublishTargetCheck(
+                    target = target,
+                    reachable = false,
+                    invalid = true,
+                    message = strings.publishInvalidDestination,
+                )
+                continue
+            }
+            val started = System.currentTimeMillis()
+            val ref = "refs/heads/$destination"
+            val result = runGit(
+                args = listOf("ls-remote", "--heads", "--", remote, ref),
+                environment = NONINTERACTIVE_OPERATION_ENV,
+                timeoutSeconds = seconds,
+            )
+            val exists = result?.stdout?.lineSequence()?.any { line ->
+                line.substringAfter('\t', "").trim() == ref
+            } == true
+            checks += PublishTargetCheck(
+                target = target,
+                reachable = result?.ok == true,
+                destinationExists = exists,
+                message = when {
+                    result == null -> error.orEmpty()
+                    result.ok -> ""
+                    else -> publishFailureMessage(result)
+                }.ifBlank { if (result?.ok == true) "" else strings.publishStatusFailed },
+                durationMs = System.currentTimeMillis() - started,
+            )
+        }
+        return checks
+    }
+
+    /** Localized explanation for a rejected publish plan; used by the dialog too. */
+    fun publishIssueMessage(issue: PublishIssue): String = when (issue.code) {
+        PublishIssueCode.NoTargets -> strings.publishNoTargets
+        PublishIssueCode.MissingPrimary -> strings.publishMissingPrimary
+        PublishIssueCode.InvalidSourceBranch -> strings.publishDetached
+        PublishIssueCode.InvalidTargetId -> strings.publishInvalidTarget
+        PublishIssueCode.DuplicateTargetId -> strings.publishDuplicateTarget
+                PublishIssueCode.InvalidRemote ->
+            strings.publishInvalidRemote
+        PublishIssueCode.InvalidBinding ->
+            strings.publishInvalidBinding
+        PublishIssueCode.InvalidDestination -> strings.publishInvalidDestination
+        PublishIssueCode.DuplicateDestination -> strings.publishDuplicateDestination
+        PublishIssueCode.MultiplePrimary -> strings.publishMultiplePrimary
+        PublishIssueCode.ForceNotAllowed -> strings.publishForceMulti
+    }
+
+    private fun publishIssueText(plan: PublishPlan): String =
+        plan.issues.joinToString("\n") { issue ->
+            val target = issue.targetId?.let { " [$it]" }.orEmpty()
+            val detail = issue.detail?.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty()
+            publishIssueMessage(issue) + target + detail
+        }
+
+    private fun publishFailureMessage(result: GitResult): String {
+        if (result.cancelled) return strings.toastOperationCancelled
+        if (result.timedOut) return strings.publishTimedOut
+        val porcelain = result.stdout.lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("!") }
+        val stderr = result.stderr.lineSequence()
+            .map { it.trim() }
+            .lastOrNull { it.isNotEmpty() }
+        return redactDisplayText(porcelain ?: stderr.orEmpty()).take(400)
+    }
+
     /** Pull с явным режимом; remote и ветка не берутся из pull.* конфигурации. */
     suspend fun pull(
         remote: String,
@@ -3485,6 +3783,29 @@ class RepoController(
             return false
         } finally {
             if (request == branchCompareRequest) branchCompareLoading = false
+        }
+    }
+
+    /**
+     * Read-only comparison for the contribution preflight. Unlike
+     * [compareBranches] it does not touch the branch-compare panel state and
+     * falls back to remote-tracking refs for the base branch.
+     */
+    suspend fun compareContribution(
+        baseInput: String,
+        headInput: String,
+        remote: String,
+    ): BranchComparison? {
+        val head = compareRef(headInput) ?: return null
+        val base = contributionBaseRef(baseInput, head, remote) ?: return null
+        return try {
+            withContext(Dispatchers.IO) {
+                backend.compareBranches(repository, base, head, maxCommits = 50)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -5380,6 +5701,20 @@ class RepoController(
             it.kind == RefKind.RemoteBranch &&
                 !it.isSymbolic &&
                 (it.shortName == clean || it.name == clean)
+        }
+    }
+
+    private fun contributionBaseRef(input: String, head: String, remote: String): String? {
+        val clean = input.trim()
+        if (clean.isEmpty()) return null
+        val candidates = buildList {
+            add(clean)
+            if (remote.isNotBlank()) add("$remote/$clean")
+            add("origin/$clean")
+            add("upstream/$clean")
+        }
+        return candidates.firstNotNullOfOrNull { candidate ->
+            compareRef(candidate)?.takeIf { it != head }
         }
     }
 
@@ -8546,6 +8881,7 @@ class RepoController(
             "GIT_EDITOR" to "true",
             "GIT_SEQUENCE_EDITOR" to "true",
             "GIT_MERGE_AUTOEDIT" to "no",
+            "GIT_TERMINAL_PROMPT" to "0",
         )
         val IMAGE_EXTENSIONS = setOf(
             "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "avif",

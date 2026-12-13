@@ -9,7 +9,7 @@ const isDocs = computed(() => route.path.startsWith('/docs'))
     <div class="topbar">
       <div class="topbar-left">
         <span class="badge">GIT-CHAN</span>
-        <span>v1.0.0</span>
+        <span>v1.1.0</span>
         <span class="hide-sm">·</span>
         <span class="path hide-sm">root@mybeautifulgit-chan:~</span>
       </div>

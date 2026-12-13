@@ -82,6 +82,18 @@ class CommitMessageGeneratorTest {
     }
 
     @Test
+    fun `german message language is requested in the prompt`() {
+        val prompts = CommitMessageGenerator.buildPrompts(
+            config = AiSettings(messageLanguage = AiMessageLanguage.German),
+            branch = "main",
+            recentSubjects = emptyList(),
+            diff = "+val gruss = \"hallo\"",
+        )
+
+        assertTrue(prompts.first.contains("Language: German."))
+    }
+
+    @Test
     fun `response sanitizer removes wrappers and keeps one short line`() {
         assertEquals(
             "feat: add AI commit generation",
@@ -238,6 +250,27 @@ class CommitMessageGeneratorTest {
     }
 
     @Test
+    fun `empty length response is retried once with a larger output budget`() = runBlocking {
+        FakeAiServer(
+            response = """{"choices":[{"message":{"content":""},"finish_reason":"length"}]}""",
+            retryResponse = """{"choices":[{"message":{"content":"fix: retry reasoning model"}}]}""",
+        ).use { server ->
+            val fixture = fixture(server.endpoint)
+            val prepared = fixture.generator.prepare(
+                diff = "+line",
+                branch = "main",
+                recentSubjects = emptyList(),
+                fileCount = 1,
+            )
+
+            assertEquals("fix: retry reasoning model", fixture.generator.generate(prepared))
+            assertEquals(2, server.requests.size)
+            assertTrue(server.requests[0].body.contains("\"max_tokens\":2048"))
+            assertTrue(server.requests[1].body.contains("\"max_tokens\":4096"))
+        }
+    }
+
+    @Test
     fun `ollama native response points to the OpenAI-compatible endpoint`() = runBlocking {
         FakeAiServer(
             response = """{"message":{"role":"assistant","content":"feat: x"}}""",
@@ -288,6 +321,7 @@ class CommitMessageGeneratorTest {
     /** Minimal HTTP/1.1 server used instead of a real provider in tests. */
     private class FakeAiServer(
         private val response: String,
+        private val retryResponse: String? = null,
         private val delayMs: Long = 0,
         private val status: Int = 200,
         private val statusText: String = "OK",
@@ -297,6 +331,7 @@ class CommitMessageGeneratorTest {
             50,
             InetAddress.getByName("127.0.0.1"),
         )
+        private var responseIndex = 0
         val requests = CopyOnWriteArrayList<RecordedRequest>()
         private val worker = thread(name = "fake-ai-server", isDaemon = true) {
             runCatching {
@@ -335,7 +370,12 @@ class CommitMessageGeneratorTest {
                         }
                         requests += RecordedRequest(path, headers, body)
                         if (delayMs > 0) Thread.sleep(delayMs)
-                        val bodyBytes = response.toByteArray(Charsets.UTF_8)
+                        val responseBody = if (responseIndex++ == 0) {
+                            response
+                        } else {
+                            retryResponse ?: response
+                        }
+                        val bodyBytes = responseBody.toByteArray(Charsets.UTF_8)
                         val head = "HTTP/1.1 $status $statusText\r\n" +
                             "Content-Type: application/json\r\n" +
                             "Content-Length: ${bodyBytes.size}\r\n" +

@@ -1066,10 +1066,11 @@ class CliGitBackend(
         if (any { it == "--progress" || it == "--no-progress" || it == "-q" || it == "--quiet" }) {
             return this
         }
+        val original = this
         return buildList {
-            add(first())
+            add(original.first())
             add("--progress")
-            addAll(drop(1))
+            addAll(original.drop(1))
         }
     }
 

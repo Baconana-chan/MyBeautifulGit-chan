@@ -71,6 +71,17 @@ class AppSettings(
         update(HIGH_CONTRAST_KEY, enabled.toString())
     }
 
+    /** Working Skiko API stored after an automatic renderer fallback. */
+    fun loadRenderApiFallback(): String? =
+        read().getProperty(RENDER_API_FALLBACK_KEY)
+            ?.trim()
+            ?.uppercase()
+            ?.takeIf { it in RENDER_API_VALUES }
+
+    fun saveRenderApiFallback(api: String?) {
+        update(RENDER_API_FALLBACK_KEY, api?.trim()?.uppercase().orEmpty())
+    }
+
     fun loadZoom(): Float {
         val value = read().getProperty(ZOOM_KEY)?.trim()?.toFloatOrNull() ?: return 1f
         return value.takeIf { it.isFinite() && it in 0.5f..3f } ?: 1f
@@ -257,6 +268,7 @@ class AppSettings(
         const val THEME_KEY = "ui.theme"
         const val FONT_KEY = "ui.font"
         const val HIGH_CONTRAST_KEY = "ui.highContrast"
+        const val RENDER_API_FALLBACK_KEY = "render.apiFallback"
         const val ZOOM_KEY = "ui.zoom"
         const val GIT_PATH_KEY = "git.executable"
         const val DEFAULT_BRANCH_KEY = "git.defaultBranch"
@@ -277,5 +289,15 @@ class AppSettings(
         const val AI_MAX_DIFF_KEY = "ai.commitMessage.maxDiffChars"
         const val AI_TEMPERATURE_KEY = "ai.commitMessage.temperature"
         const val AI_ALLOW_LOCAL_HTTP_KEY = "ai.commitMessage.allowLocalHttp"
+        // Canonical desktop values from org.jetbrains.skiko.GraphicsApi. Skiko does not accept
+        // UNKNOWN, WEBGL or VULKAN through the render API property.
+        val RENDER_API_VALUES = setOf(
+            "SOFTWARE_FAST",
+            "SOFTWARE_COMPAT",
+            "OPENGL",
+            "DIRECT3D",
+            "ANGLE",
+            "METAL",
+        )
     }
 }

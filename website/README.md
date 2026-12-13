@@ -39,7 +39,8 @@ website/
 │   └── pages/
 │       ├── index.vue           # landing
 │       └── docs/[...slug].vue  # guide + section sidebar
-├── content/docs/index.md       # the user guide (moved from ../docs)
+├── content/docs/index.md       # the English user guide (moved from ../docs)
+├── content/docs/de.md          # the German user guide at /docs/de
 ├── content.config.ts           # `docs` collection
 ├── public/favicon.svg
 ├── server/api/health.get.ts    # example endpoint, not emitted by static generation
@@ -53,7 +54,11 @@ every `##` and `###` heading becomes an entry in the page sidebar, and heading i
 generated, so existing `#anchors` inside the guide keep working.
 
 To add a page, drop a `.md` file under `content/docs/` — `content/docs/foo.md` is served at
-`/docs/foo`.
+`/docs/foo`. The German guide uses this rule: `content/docs/de.md` is `/docs/de`.
+
+The docs layout reads the language from the route, sets `<html lang>` and shows an EN/DE switch in
+the article header. A full `docs/{lang}/**` migration is still future work; the flat German page
+keeps the current collection source unchanged.
 
 ## Adding the backend later
 
@@ -69,6 +74,6 @@ When a route must run per request rather than at build time:
 
 ## Next steps
 
-- Add i18n (German) once the English pages are stable; the collection source can become
-  `docs/{lang}/**`.
+- The German guide is live at `/docs/de`. A full i18n migration can later change the collection
+  source to `docs/{lang}/**`; the current flat page avoids breaking existing anchors.
 - Point the deploy at `.output/public`.
